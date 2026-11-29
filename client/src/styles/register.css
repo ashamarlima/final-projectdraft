@@ -1,0 +1,1030 @@
+/* The register layer.
+ *
+ * One visual language for the pages that were still half-migrated: the
+ * report card, its marked-paper viewer, the study assistant, the learning
+ * history and the dashboard shelves. Warm paper, charcoal ink, one oxblood
+ * accent, hairline rules and tabular numerals -- the palette declared in
+ * index.css. Imported last so it owns the final word on these surfaces.
+ *
+ * @reference pulls Tailwind's theme in without emitting it again, which is
+ * what lets @apply work in a file that is not the one importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- shared tab bar ---------------------------------------------
+     *
+     * The profile page's Classes / About bar is the reference: an
+     * underlined label, not a pill. Used by the learning history and the
+     * dashboard so the two read as the same product.
+     */
+
+    .seg-tabs {
+        @apply flex items-center gap-6 overflow-x-auto border-b px-1;
+        border-color: var(--border);
+        background: transparent;
+    }
+
+    .seg-tab {
+        @apply -mb-px flex shrink-0 cursor-pointer items-center gap-2 border-b-2 border-transparent pb-3 pt-2 text-[13px] font-semibold transition-colors;
+        color: var(--text-h);
+    }
+
+    .seg-tab:hover {
+        color: var(--text);
+    }
+
+    .seg-tab-active {
+        border-color: var(--accent);
+        color: var(--text);
+    }
+
+    .seg-tab-count {
+        @apply inline-flex min-w-[18px] items-center justify-center border px-1.5 py-0.5 text-[10px] font-semibold leading-none;
+        border-color: var(--border);
+        color: var(--text-h);
+        border-radius: 2px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .seg-tab-active .seg-tab-count {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+    }
+
+
+    /* ---- report card hero ------------------------------------------- */
+
+    .grd-hero {
+        @apply grid items-end gap-6 sm:grid-cols-[minmax(0,1fr)_auto];
+    }
+
+    .grd-hero-copy {
+        @apply min-w-0;
+    }
+
+    .grd-hero-kicker {
+        @apply text-[10px] font-semibold uppercase tracking-[0.2em];
+        color: var(--warm-soft);
+    }
+
+    .grd-hero-total {
+        @apply flex flex-col items-start border-l pl-6;
+        border-color: rgba(247, 242, 231, 0.18);
+    }
+
+    .grd-hero-total-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: #bdb3a3;
+    }
+
+    .grd-hero-total-value {
+        @apply mt-1 block text-[3.2rem] leading-none tracking-[-0.04em];
+        color: var(--ink-contrast);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .grd-hero-total-note {
+        @apply mt-1 text-[11px];
+        color: #bdb3a3;
+    }
+
+
+    /* ---- subject cards ---------------------------------------------- */
+
+    .grd-grid {
+        @apply grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3;
+    }
+
+    /* the card is a surface, not a button: its head opens the detail and
+       each term opens its paper, so neither action is nested in the other */
+    .grd-card {
+        @apply relative flex w-full flex-col border;
+        background: var(--surface);
+        border-color: var(--border);
+        border-radius: 3px;
+        transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .grd-card:hover {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        box-shadow: 0 16px 32px -28px rgba(44, 41, 35, 0.6);
+    }
+
+    .grd-card-head {
+        @apply flex w-full cursor-pointer items-center justify-between gap-3 px-5 pb-4 pt-5 text-left;
+        background: transparent;
+    }
+
+    .grd-subject-name {
+        @apply flex min-w-0 items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.12em];
+        color: var(--text);
+    }
+
+    .grd-subject-name svg {
+        color: var(--accent);
+    }
+
+    .grd-card-open {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center border opacity-0 transition-opacity duration-150;
+        border-color: var(--border);
+        color: var(--text-h);
+        border-radius: 2px;
+    }
+
+    .grd-card:hover .grd-card-open,
+    .grd-card-head:focus-visible .grd-card-open {
+        opacity: 1;
+        border-color: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .grd-card-rule {
+        @apply block h-[2px] w-full shrink-0;
+        background: var(--border-strong);
+    }
+
+    .grd-card-body {
+        @apply flex flex-1 flex-col gap-1 px-5 pb-0 pt-4;
+    }
+
+    .grd-total-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.14em];
+        color: var(--text-h);
+    }
+
+    .grd-total-value {
+        @apply block text-[2.7rem] leading-none tracking-[-0.03em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .grd-total-value-empty {
+        @apply pt-2 text-[1.35rem];
+        color: var(--text-h);
+    }
+
+    /* ---- the two terms, each its own button ------------------------- */
+
+    .grd-terms {
+        @apply mt-4 border-t;
+        border-color: var(--border);
+    }
+
+    .grd-term-row {
+        @apply grid w-full cursor-pointer items-baseline gap-x-3 gap-y-0.5 border-b px-0 py-3 text-left transition-colors;
+        grid-template-columns: minmax(0, 1fr) auto;
+        border-color: var(--border);
+        background: transparent;
+    }
+
+    .grd-term-row:last-child {
+        border-bottom: 0;
+    }
+
+    .grd-term-row:hover {
+        background: var(--surface-2);
+    }
+
+    .grd-term-row-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.14em];
+        color: var(--text-h);
+    }
+
+    .grd-term-row-mark {
+        @apply text-[1.35rem] leading-none;
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .grd-term-row-mark-empty {
+        color: var(--text-h);
+    }
+
+    .grd-term-row-paper {
+        @apply inline-flex items-center gap-1.5 text-[10px] font-medium;
+        grid-column: 1 / -1;
+        color: var(--accent-ink);
+    }
+
+    .grd-term-row-paper svg {
+        color: var(--accent);
+    }
+
+    .grd-term-row-paper-empty {
+        color: var(--text-h);
+    }
+
+    .grd-term-row-paper-empty svg {
+        color: var(--text-h);
+        opacity: 0.7;
+    }
+
+
+    /* ---- the assistant under the marks ------------------------------ */
+
+    .grd-assistant {
+        @apply mt-2;
+    }
+
+    .grd-assistant-head {
+        @apply mb-5 border-t pt-6;
+        border-color: var(--border-strong);
+    }
+
+    .grd-assistant-kicker {
+        @apply text-[10px] font-semibold uppercase tracking-[0.2em];
+        color: var(--accent);
+    }
+
+    .grd-assistant-title {
+        @apply mt-2 text-[1.7rem] leading-tight tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .grd-assistant-sub {
+        @apply mt-2 max-w-xl text-[12px] leading-6;
+        color: var(--text-soft);
+    }
+
+
+    /* ---- marked paper viewer ---------------------------------------- */
+
+    .grd-paper-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 120;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(31, 27, 22, 0.84);
+    }
+
+    .grd-paper {
+        @apply flex flex-col overflow-hidden border;
+        width: min(1040px, 96vw);
+        max-height: 92vh;
+        max-height: 92dvh;
+        border-color: var(--border-strong);
+        border-radius: 3px;
+        background: var(--surface);
+    }
+
+    .grd-paper-head {
+        @apply flex items-start justify-between gap-4 border-b px-6 py-4;
+        border-color: var(--border);
+    }
+
+    .grd-paper-kicker {
+        @apply text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: var(--accent);
+    }
+
+    .grd-paper-title {
+        @apply mt-1 text-xl tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .grd-paper-tools {
+        @apply flex shrink-0 items-center gap-3;
+    }
+
+    .grd-paper-count {
+        @apply text-[10px] font-semibold uppercase tracking-[0.14em];
+        color: var(--text-h);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .grd-paper-stage {
+        @apply relative flex flex-1 items-center justify-center overflow-auto;
+        min-height: 0;
+        padding: 22px 56px;
+        background: #221e19;
+    }
+
+    .grd-paper-image {
+        @apply mx-auto;
+        max-width: 100%;
+        max-height: calc(92vh - 190px);
+        max-height: calc(92dvh - 190px);
+        width: auto;
+        height: auto;
+        object-fit: contain;
+        border: 1px solid rgba(255, 250, 240, 0.16);
+        background: #ffffff;
+    }
+
+    .grd-paper-arrow {
+        @apply flex h-10 w-10 cursor-pointer items-center justify-center border;
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        border-color: rgba(255, 250, 240, 0.32);
+        background: rgba(20, 17, 13, 0.7);
+        color: var(--ink-contrast);
+        border-radius: 2px;
+    }
+
+    .grd-paper-arrow:hover {
+        background: var(--accent);
+        border-color: var(--accent);
+    }
+
+    .grd-paper-arrow-prev {
+        left: 12px;
+    }
+
+    .grd-paper-arrow-next {
+        right: 12px;
+    }
+
+    .grd-paper-foot {
+        @apply flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3;
+        border-color: var(--border);
+    }
+
+    .grd-paper-note {
+        @apply text-[11px];
+        color: var(--text-h);
+    }
+
+    .grd-paper-pages {
+        @apply flex items-center gap-1.5;
+    }
+
+    .grd-paper-page {
+        @apply flex h-7 min-w-7 cursor-pointer items-center justify-center border text-[11px] font-semibold;
+        border-color: var(--border);
+        background: transparent;
+        color: var(--text-soft);
+        border-radius: 2px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .grd-paper-page:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .grd-paper-page-active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+    }
+
+
+    /* ---- study assistant (StudentAIChat) ---------------------------
+     *
+     * The panel was the last rounded, green-and-blue surface in the app.
+     * It keeps its structure -- head, log, recommendations, input -- and
+     * takes the report card's language: ink header, ruled paper log,
+     * square bubbles, oxblood send.
+     */
+
+    .ai-chat {
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        background: var(--surface);
+        box-shadow: none;
+    }
+
+    .ai-chat-head {
+        border-color: var(--border);
+        background: var(--surface-2);
+        padding: 15px 20px;
+    }
+
+    .ai-chat-logo {
+        border-radius: 2px;
+        background: var(--ink);
+        color: var(--ink-contrast);
+        padding: 8px;
+        box-shadow: none;
+    }
+
+    .ai-chat-title {
+        font-family: var(--heading);
+        font-size: 1.15rem;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--text);
+    }
+
+    .ai-chat-sub {
+        margin-top: 1px;
+        font-size: 11px;
+        color: var(--text-h);
+    }
+
+    .ai-chat-status {
+        display: none;
+        align-items: center;
+        gap: 6px;
+        font-size: 9px;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text-h);
+    }
+
+    @media (min-width: 640px) {
+        .ai-chat-status {
+            display: flex;
+        }
+    }
+
+    .ai-chat-status svg {
+        color: var(--accent);
+    }
+
+    .ai-chat-log {
+        max-height: 520px;
+        min-height: 360px;
+        gap: 16px;
+        padding: 20px;
+        background: var(--bg);
+    }
+
+    .ai-chat-log::-webkit-scrollbar-thumb {
+        background: var(--border-strong);
+        border-radius: 0;
+    }
+
+    .ai-avatar {
+        border-radius: 2px;
+    }
+
+    .ai-avatar-bot {
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--text-soft);
+    }
+
+    .ai-avatar-user {
+        border-radius: 2px;
+        background: var(--ink);
+        color: var(--ink-contrast);
+        font-size: 11px;
+    }
+
+    .ai-bubble {
+        max-width: 44rem;
+        border-radius: 3px;
+    }
+
+    .ai-bubble-student {
+        background: var(--ink);
+        color: var(--ink-contrast);
+    }
+
+    .ai-bubble-assistant {
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        background: var(--surface);
+        color: var(--text);
+        box-shadow: none;
+    }
+
+    .ai-text {
+        font-size: 13px;
+        line-height: 1.8;
+        color: var(--text);
+    }
+
+    .ai-text .md-head {
+        font-family: var(--heading);
+        color: var(--text);
+    }
+
+    .ai-text .md-bullet {
+        background: var(--accent);
+        border-radius: 0;
+    }
+
+    .ai-text .md-number {
+        color: var(--accent);
+    }
+
+    .ai-text .md-code {
+        background: var(--code-bg);
+        color: var(--accent-ink);
+        border-radius: 0;
+    }
+
+    .ai-typing {
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        background: var(--surface-2);
+        color: var(--text-h);
+    }
+
+    .ai-typing-dot {
+        background: var(--text-h);
+    }
+
+    .ai-chat-empty-icon {
+        color: var(--border-strong);
+    }
+
+    .ai-chat-empty-text {
+        font-family: var(--heading);
+        font-size: 1.05rem;
+        color: var(--text);
+    }
+
+    .ai-chat-empty-hint {
+        font-size: 12px;
+        color: var(--text-h);
+    }
+
+    .ai-alert {
+        border: 1px solid #ddb8b3;
+        border-radius: 2px;
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .ai-retry {
+        color: var(--danger);
+    }
+
+    .ai-recos {
+        border-color: var(--border);
+        background: var(--surface);
+        padding: 16px 20px;
+    }
+
+    .ai-recos-title {
+        font-family: var(--heading);
+        color: var(--text);
+    }
+
+    .ai-video-card,
+    .ai-search-card {
+        border: 1px solid var(--border);
+        border-radius: 2px;
+        background: var(--surface);
+        box-shadow: none;
+        transition: border-color 150ms ease;
+    }
+
+    .ai-video-card:hover,
+    .ai-search-card:hover {
+        transform: none;
+        border-color: var(--accent);
+        box-shadow: none;
+    }
+
+    .ai-video-title,
+    .ai-search-title {
+        color: var(--text);
+    }
+
+    .ai-video-meta,
+    .ai-search-meta {
+        color: var(--text-h);
+    }
+
+    .ai-video-play-inner {
+        border-radius: 2px;
+        background: rgba(32, 28, 22, 0.72);
+        backdrop-filter: none;
+    }
+
+    .ai-watched {
+        border-radius: 2px;
+        background: var(--moss);
+    }
+
+    .ai-input-row {
+        gap: 10px;
+        border-color: var(--border);
+        background: var(--surface-2);
+        padding: 14px 16px;
+    }
+
+    .ai-input {
+        border: 1px solid var(--border-strong);
+        border-radius: 2px;
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+        padding: 12px 14px;
+    }
+
+    .ai-input::placeholder {
+        color: var(--text-h);
+    }
+
+    .ai-input:focus {
+        border-color: var(--accent);
+    }
+
+    .ai-send {
+        gap: 7px;
+        border-radius: 2px;
+        background: var(--accent);
+        color: #fffaf2;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 0 18px;
+    }
+
+    .ai-send:hover {
+        background: var(--accent-strong);
+    }
+
+
+    /* ---- learning history ------------------------------------------
+     *
+     * The page's tab classes had no rules; these give the three categories
+     * and their rows the same ruled-paper treatment as the grade cards.
+     */
+
+    .stu-history-panel {
+        @apply border p-5 sm:p-6;
+        border-color: var(--border);
+        border-radius: 3px;
+        background: var(--surface);
+    }
+
+    .stu-history-panel-head {
+        @apply mb-4 flex flex-wrap items-start justify-between gap-3 border-b pb-4;
+        border-color: var(--border);
+    }
+
+    .stu-history-panel-title {
+        @apply text-lg tracking-[-0.01em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .stu-history-panel-sub {
+        @apply mt-0.5 text-[11px];
+        color: var(--text-h);
+    }
+
+    .stu-history-icon {
+        @apply flex h-8 w-8 shrink-0 items-center justify-center border;
+        border-color: var(--border);
+        background: var(--surface-2);
+        color: var(--text-soft);
+        border-radius: 2px;
+    }
+
+    .stu-history-icon-quiz {
+        color: var(--moss);
+    }
+
+    .stu-history-icon-video {
+        color: var(--accent);
+    }
+
+    .stu-history-row {
+        @apply flex w-full cursor-pointer items-center gap-3 border-b px-1 py-3 text-left transition-colors;
+        border-color: var(--border);
+        background: transparent;
+    }
+
+    .stu-history-row:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    .stu-history-go {
+        @apply shrink-0;
+        color: var(--border-strong);
+    }
+
+    /* the teacher-course overview cards double as filters */
+    .stu-filter-card {
+        @apply w-full cursor-pointer text-left;
+    }
+
+    .stu-filter-card-active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+    }
+
+    .stu-filter-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] border;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .stu-filter-icon-active {
+        border-color: var(--accent);
+        color: var(--accent);
+    }
+
+    /* enrolment state on a teacher-course card */
+    .stu-status {
+        @apply inline-flex items-center gap-1.5 border px-2.5 py-1 text-[11px] font-semibold;
+    }
+
+    .stu-status-enrolled {
+        border-color: var(--moss);
+        background: var(--moss-soft);
+        color: var(--moss);
+    }
+
+    .stu-status-pending {
+        border-color: #d8c09a;
+        background: #f6efe2;
+        color: var(--warm);
+    }
+
+    .stu-status-denied {
+        border-color: #ddb8b3;
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .stu-status-open {
+        border-color: var(--border);
+        background: var(--surface-2);
+        color: var(--text-soft);
+    }
+
+    .stu-count-pill {
+        @apply inline-flex items-center border px-2 py-0.5 text-[11px] font-semibold;
+        border-color: var(--border);
+        background: var(--surface-2);
+        color: var(--text-soft);
+    }
+
+    /* the graded attempt a history row deep-linked to */
+    .stu-list-item-focus,
+    .stu-list-item-focus:hover {
+        background: var(--accent-soft);
+        box-shadow: inset 2px 0 0 var(--accent);
+    }
+
+    .stu-history-row:hover .stu-history-go {
+        color: var(--accent);
+    }
+
+    .stu-history-row:last-child {
+        border-bottom: 0;
+    }
+
+    .stu-history-row:hover {
+        background: var(--surface-2);
+    }
+
+    .stu-history-name {
+        @apply truncate text-[13px] font-semibold;
+        color: var(--text);
+    }
+
+    .stu-history-meta {
+        @apply truncate text-[11px];
+        color: var(--text-h);
+    }
+
+    .stu-history-xp {
+        @apply shrink-0 border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em];
+        border-color: #d8c29e;
+        background: var(--warm-soft);
+        color: var(--warm);
+        border-radius: 2px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stu-history-when {
+        @apply shrink-0 text-[10px] uppercase tracking-[0.1em];
+        color: var(--text-h);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .stu-history-empty {
+        @apply border border-dashed px-6 py-12 text-center;
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text-h);
+        border-radius: 2px;
+    }
+
+    .stu-history-empty p {
+        @apply text-[13px] font-semibold;
+        color: var(--text);
+    }
+
+    .stu-history-empty span {
+        @apply mt-1 block text-[11px];
+        color: var(--text-soft);
+    }
+
+    .stu-history-none {
+        @apply px-1 py-6 text-[12px];
+        color: var(--text-h);
+    }
+
+    .stu-history-error {
+        @apply border px-3 py-2 text-[12px];
+        border-color: #ddb8b3;
+        background: var(--danger-soft);
+        color: var(--danger);
+        border-radius: 2px;
+    }
+
+    .stu-tab-refresh {
+        @apply inline-flex shrink-0 cursor-pointer items-center gap-1.5 border px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.1em] transition-colors;
+        border-color: var(--border);
+        background: transparent;
+        color: var(--text-soft);
+        border-radius: 2px;
+    }
+
+    .stu-tab-refresh:hover {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .stu-tab-refresh:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+
+    /* ---- dashboard spotlight ---------------------------------------
+     *
+     * The featured event is the one expressive surface left, but it was a
+     * 22px rounded card with black-and-yellow pills inside a square paper
+     * app. It keeps its angled portrait panel and loses the styling that
+     * belonged to a different product.
+     */
+
+    .ev-spotlight {
+        border: 1px solid var(--border);
+        border-radius: 3px;
+        background: var(--surface);
+    }
+
+    .ev-spotlight-title {
+        font-size: clamp(1.9rem, 3.6vw, 2.8rem);
+        font-weight: 600;
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+        color: var(--text);
+    }
+
+    .ev-spotlight-desc {
+        color: var(--text-soft);
+    }
+
+    .ev-spotlight-date {
+        color: var(--text-h);
+    }
+
+    .ev-mode-chip {
+        border-radius: 2px;
+        background: var(--ink);
+        color: var(--ink-contrast);
+        padding: 4px 8px;
+        letter-spacing: 0.12em;
+    }
+
+    .ev-live-chip {
+        border-radius: 2px;
+        background: var(--accent);
+        color: #fffaf2;
+        letter-spacing: 0.12em;
+    }
+
+    .ev-join {
+        border-radius: 2px;
+        padding: 6px 6px 6px 16px;
+        background: var(--ink);
+        transition: background 0.2s ease;
+    }
+
+    a.ev-join:hover {
+        transform: none;
+        background: var(--accent);
+    }
+
+    .ev-join-dot {
+        width: 26px;
+        height: 26px;
+        border-radius: 2px;
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+    }
+
+    .ev-join-static {
+        padding: 9px 13px;
+        border-color: var(--border-strong);
+        color: var(--text-soft);
+    }
+
+    .ev-nav-btn {
+        width: 34px;
+        height: 34px;
+        border-radius: 2px;
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .ev-nav-btn:hover {
+        background: var(--ink);
+        border-color: var(--ink);
+        color: var(--ink-contrast);
+    }
+
+    .ev-nav-count {
+        color: var(--text-h);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ev-spotlight-picture {
+        background: var(--ink);
+    }
+
+
+    /* ---- small screens ---------------------------------------------- */
+
+    @media (max-width: 639px) {
+        .grd-hero {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        .grd-hero-total {
+            flex-direction: row;
+            align-items: baseline;
+            gap: 10px;
+            border-left: 0;
+            border-top: 1px solid rgba(247, 242, 231, 0.18);
+            padding-left: 0;
+            padding-top: 14px;
+        }
+
+        .grd-hero-total-value {
+            font-size: 2.4rem;
+        }
+
+        .grd-paper-overlay {
+            padding: 0;
+        }
+
+        .grd-paper {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border: 0;
+            border-radius: 0;
+        }
+
+        .grd-paper-head,
+        .grd-paper-foot {
+            padding-left: 16px;
+            padding-right: 16px;
+        }
+
+        .grd-paper-stage {
+            padding: 14px 44px;
+        }
+
+        .grd-paper-image {
+            max-height: calc(100vh - 170px);
+            max-height: calc(100dvh - 170px);
+        }
+
+        .grd-paper-arrow {
+            width: 34px;
+            height: 34px;
+        }
+
+        .ai-chat-log {
+            min-height: 300px;
+            max-height: 420px;
+            padding: 16px;
+        }
+
+        .ai-chat-head {
+            padding: 14px 16px;
+        }
+
+        .ai-recos {
+            padding: 14px 16px;
+        }
+    }
+}

@@ -16,25 +16,49 @@ const XP_PER_WATCHED_MINUTE = 10;
 //a correctly answered quiz question -> XP
 const XP_PER_CORRECT_ANSWER = 10;
 
-//subjects that can be graded
-const SUBJECTS = ["Math", "Literature", "Science"];
-
 const levelForXp = (xp) =>
     Math.floor(Math.max(0, Number(xp) || 0) / XP_PER_LEVEL) + 1;
 
-//grades contribute their own value as XP (0-100 per subject), which
-//makes grade XP idempotent: re-saving the same grades gains nothing
-//and only an improvement is awarded
-const gradeXp = (grades = {}) =>
-    SUBJECTS.reduce((total, subject) => {
-        const value = Number(grades[subject]);
+//Grades contribute their own value as XP (0-100 per term), which makes
+//grade XP idempotent: re-saving the same grades gains nothing and only an
+//improvement is awarded.
+//
+//The subjects are the ones the school created in the catalogue, so this
+//takes the student's stored grade list rather than a fixed set of names:
+//adding a subject gains it XP without this file changing. Each entry holds
+//both term marks, and a term that has not been marked (null) contributes
+//nothing.
+const gradeXp = (grades = []) => {
+    const list = Array.isArray(grades) ? grades : [];
 
-        if (!Number.isFinite(value)) {
-            return total;
+    //a mark outside 0-100 is clamped rather than trusted; a blank term
+    //(null, undefined or "") is worth nothing
+    const termXp = (value) => {
+        if (
+            value === null ||
+            value === undefined ||
+            String(value).trim() === ''
+        ) {
+            return 0;
         }
 
-        return total + Math.min(Math.max(value, 0), 100);
-    }, 0);
+        const score = Number(value);
+
+        if (!Number.isFinite(score)) {
+            return 0;
+        }
+
+        return Math.min(Math.max(score, 0), 100);
+    };
+
+    return list.reduce(
+        (total, entry) =>
+            total +
+            termXp(entry?.term1) +
+            termXp(entry?.term2),
+        0
+    );
+};
 
 //XP for time actually spent watching a recommended video
 const watchedXp = (seconds) =>

@@ -16,20 +16,24 @@ function DeleteMaterialModal({
     onCancel
 }) {
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        <div className="crm-overlay">
 
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Delete PDF"
-                className="bg-gray-900 rounded-lg shadow-2xl max-w-md w-full border border-gray-800 p-6"
+                className="crm-modal max-w-md p-6"
             >
 
-                <h2 className="text-xl font-bold text-white">
+                <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[var(--danger)]">
+                    <Trash2 size={22} />
+                </div>
+
+                <h2 className="crm-modal-title">
                     Delete this PDF?
                 </h2>
 
-                <p className="text-sm text-gray-400 mt-3">
+                <p className="mt-3 text-sm text-[var(--text-soft)]">
                     "{material.title}" and the stored file are
                     removed. This cannot be undone.
                 </p>
@@ -40,7 +44,7 @@ function DeleteMaterialModal({
                     <button
                         type="button"
                         onClick={onCancel}
-                        className="flex-1 px-4 py-2.5 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 font-medium cursor-pointer transition-colors"
+                        className="crm-btn crm-btn-secondary flex-1"
                     >
                         Cancel
                     </button>
@@ -49,7 +53,7 @@ function DeleteMaterialModal({
                         type="button"
                         onClick={onConfirm}
                         disabled={deleting}
-                        className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-red-500 hover:bg-red-600 disabled:opacity-50 text-white font-semibold rounded-lg cursor-pointer transition-colors"
+                        className="crm-btn crm-btn-danger flex-1"
                     >
                         {deleting ? (
                             <Loader2

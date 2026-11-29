@@ -26,14 +26,15 @@ function LibraryFilters({
     onRefresh
 }) {
     return (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="mat-admin-filter-bar">
 
             <select
+                aria-label="Filter by grade"
                 value={gradeFilter}
                 onChange={(event) =>
                     onGradeChange(event.target.value)
                 }
-                className="px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none cursor-pointer"
+                className="crm-select-sm"
             >
                 <option value="">All grades</option>
 
@@ -46,11 +47,12 @@ function LibraryFilters({
 
 
             <select
+                aria-label="Filter by unit"
                 value={unitFilter}
                 onChange={(event) =>
                     onUnitChange(event.target.value)
                 }
-                className="px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none cursor-pointer"
+                className="crm-select-sm"
             >
                 <option value="">All units</option>
 
@@ -63,11 +65,12 @@ function LibraryFilters({
 
 
             <select
+                aria-label="Filter by lesson"
                 value={lessonFilter}
                 onChange={(event) =>
                     onLessonChange(event.target.value)
                 }
-                className="px-3 py-2 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none cursor-pointer"
+                className="crm-select-sm"
             >
                 <option value="">All lessons</option>
 
@@ -86,7 +89,7 @@ function LibraryFilters({
                 type="button"
                 onClick={onRefresh}
                 disabled={loading}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 disabled:opacity-50 cursor-pointer transition-colors"
+                className="crm-btn crm-btn-secondary crm-btn-sm"
             >
                 <RefreshCw size={15} />
                 Refresh

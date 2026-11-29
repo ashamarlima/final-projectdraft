@@ -1,20 +1,39 @@
 import { useNavigate } from "react-router-dom";
+
+import { motion, MotionConfig } from "framer-motion";
+
 import {
     BookOpen,
     FileText,
-    Loader2
+    RefreshCw
 } from "lucide-react";
+
 import UnitLessonPdfs from "../materials/UnitLessonPdfs";
 import useLessonMaterials from "../materials/useLessonMaterials";
+import useApprovedCourses from "../subjects/useApprovedCourses";
 import {
-    gradeKeyForPageSubject,
-    librarySubjectFor
-} from "../materials/subjects";
+    subjectScore,
+    termsFor
+} from "../../shared/grades/grades";
 
+import {
+    blurRise,
+    staggerContainer,
+    useCountUp,
+    useTactile
+} from "../../shared/motion/variants";
+
+import {
+    SkeletonBlock,
+    SkeletonCard
+} from "../../shared/motion/Skeletons";
 
 //Only the wording is static now. Every figure on this page is read from
 //the student's own record: the grade is their mark for the subject, and
 //the level is derived from their XP.
+//
+//A subject the school created but that has no wording here falls back to a
+//generic line, rather than to another subject's description.
 const SUBJECT_DESCRIPTIONS = {
     Mathematics:
         "Build your skills with numbers, algebra and problem solving.",
@@ -27,304 +46,458 @@ const SUBJECT_DESCRIPTIONS = {
 };
 
 
+//The two terms every subject is graded on, in the order the school records
+//them.
+const TERMS = [
+    { key: "term1", label: "Term 1" },
+    { key: "term2", label: "Term 2" }
+];
+
+
 function SubjectPage({
     subject,
-    student
+    student,
+    courseId = null
 }) {
+    //The teacher courses this student was approved into. A course's name
+    //is not in the catalogue, so this list is what tells the two apart.
+    const { courses: approvedCourses } =
+        useApprovedCourses();
+
+    //A course is opened through its own route, so its id is the identity
+    //-- even when a catalogue subject shares its name. The name route
+    //still matches by name, which is how the Learn tabs used to open one.
+    const course =
+        approvedCourses.find((entry) =>
+            courseId
+                ? String(entry._id) === String(courseId)
+                : String(entry.name)
+                      .trim()
+                      .toLowerCase() ===
+                  String(subject).trim().toLowerCase()
+        ) || null;
+
+    //what the page is about, as it should read: a course name may still be
+    //loading, and its name is the prettier label once it lands
+    const displaySubject = courseId
+        ? course?.name || "Your course"
+        : subject;
+
     const description =
-        SUBJECT_DESCRIPTIONS[subject] ||
-        SUBJECT_DESCRIPTIONS.Mathematics;
+        SUBJECT_DESCRIPTIONS[displaySubject] ||
+        (course
+            ? `The lessons ${
+                  course.teacher?.name ||
+                  "your teacher"
+              } posted for this course.`
+            : `Your ${displaySubject} lessons, resources and progress.`);
 
-    //The student's own mark for this subject, or "not graded" while a
-    //teacher has not recorded one.
-    const gradeKey =
-        gradeKeyForPageSubject(subject);
+    //The student's own marks for this subject, and the score their two
+    //terms work out to, or "not graded" while a teacher has recorded
+    //neither. A grade stores the catalogue's subject name, which is also
+    //what this route carries, so the two agree without a mapping. A
+    //teacher's course carries no mark of its own, so it reads as not
+    //graded rather than borrowing a same-named subject's marks.
+    const marksSubject = courseId ? "" : subject;
 
-    const grade = gradeKey
-        ? student?.[gradeKey]
-        : null;
+    const marks = termsFor(student, marksSubject);
 
-    const isGraded = typeof grade === "number";
+    const score = subjectScore(student, marksSubject);
+
+    const isGraded = score !== null;
 
     //XP belongs to the account rather than to one subject, so this is the
     //student's overall level. The server derives it from XP (see
     //shared/xp.js), which is what keeps the two from disagreeing.
-    const level =
-        Number(student?.level) || 1;
+    const level = Number(student?.level) || 1;
 
     const xp = Number(student?.xp) || 0;
 
-    //The lesson PDFs for this subject, grouped by unit and then by
-    //lesson. The server scopes the list to the student's own grade, so
-    //only the subject is named here. This page is called "Science" while
-    //the library stores it as "Natural Sciences", hence the mapping.
-    const librarySubject =
-        librarySubjectFor(subject);
+    //both celebratory figures count up when the page settles in
+    const animatedXp = useCountUp(xp, true);
 
-    const {
-        units,
-        totalPdfs,
-        loading,
-        error,
-        reload
-    } = useLessonMaterials(librarySubject);
+    //The lesson PDFs for this page, grouped by unit and then by lesson.
+    //
+    //A course page sends no subject name at all: its course id is the
+    //whole filter, so the school library's files for a subject with the
+    //same name never appear here. A catalogue page keeps naming its
+    //subject. Either way the server pins the list to the student's grade.
+    const { units, totalPdfs, loading, error, reload } =
+        useLessonMaterials(courseId ? "" : subject, {
+            course: courseId || undefined
+        });
 
-    //Opening a lesson PDF now opens the lesson's own page, which carries
+    const teacherName = course?.teacher?.name || "";
+
+    //A course's files are filed by grade as well, but the sentence has to
+    //say "your teacher" rather than "the school".
+    const emptyHint = course
+        ? `${
+              teacherName
+                  ? `${teacherName} has`
+                  : "Your teacher has"
+          } not published a ${displaySubject} lesson PDF for Grade ${
+              student?.classroom
+          } yet. A course's files are filed by grade, so a PDF for another grade will not appear here.`
+        : `Lessons are published one grade at a time, so a PDF uploaded for another grade will not appear here. A unit appears here once a PDF is uploaded for Grade ${
+              student?.classroom
+          }.`;
+
+    const aboutText = course
+        ? `The units and lessons above are the files ${
+              teacherName || "your teacher"
+          } uploaded for this course: each lesson lists the PDFs that were uploaded for it, in order. That is currently ${totalPdfs} ${
+              totalPdfs === 1 ? "PDF" : "PDFs"
+          } across ${units.length} ${
+              units.length === 1 ? "unit" : "units"
+          }.`
+        : `The units and lessons above are the ${displaySubject} lesson library for your grade: each lesson lists the PDFs that were uploaded for it, in order. That is currently ${totalPdfs} ${
+              totalPdfs === 1 ? "PDF" : "PDFs"
+          } across ${units.length} ${
+              units.length === 1 ? "unit" : "units"
+          }.`;
+
+    //Opening a lesson PDF opens the lesson's own page, which carries
     //the PDF itself plus the AI assistant, flashcards and quiz built from
     //that lesson's text.
     const navigate = useNavigate();
 
     return (
-        <div className="space-y-6">
+        <MotionConfig reducedMotion="user">
+            <motion.div
+                className="stu-page"
+                variants={staggerContainer()}
+                initial="hidden"
+                animate="show"
+            >
 
-            {/* Subject Header */}
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                {/* Subject Header: the light-blue hero, with the student's
+                    marks in the two-column overview position of the
+                    reference design */}
+                <motion.div variants={blurRise(0)}>
+                    <div className="mv-hero">
 
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+                        <span
+                            className="mv-hero-orb"
+                            aria-hidden="true"
+                        />
 
-                    <div>
+                        <div>
+                            <p className="text-sm font-semibold text-[#3b78c4]">
+                                {student?.name || "Student"}
+                            </p>
 
-                        <p className="text-sm text-gray-500">
-                            {
-                                student?.name ||
-                                "Student"
-                            }
-                        </p>
+                            <h1 className="mv-hero-title">
+                                {displaySubject}
+                            </h1>
 
-                        <h1 className="text-2xl font-bold text-gray-900 mt-1">
-                            {subject}
-                        </h1>
+                            <p className="mv-hero-subtitle">
+                                {description}
+                            </p>
 
-                        <p className="text-sm text-gray-500 mt-2 max-w-2xl">
-                            {description}
-                        </p>
+                            {course && (
+                                <span className="mv-pill mv-pill-blue mt-3">
+                                    Approved course
+                                    {teacherName
+                                        ? ` · ${teacherName}`
+                                        : ""}
+                                </span>
+                            )}
 
-                    </div>
+                        </div>
 
+                        <div className="mv-hero-insight">
 
-                    <div className="min-w-52">
+                            <div className="min-w-0 flex-1">
 
-                        <div className="flex items-center justify-between text-sm mb-2">
+                                {/* the student's own term marks, which
+                                    is what a teacher records */}
+                                {TERMS.map(({ key, label }) => (
+                                    <div
+                                        key={key}
+                                        className="stu-grade-row"
+                                    >
+                                        <span className="font-semibold">
+                                            {label}
+                                        </span>
 
-                            <span className="text-gray-500">
-                                Grade
-                            </span>
+                                        <span className="font-bold">
+                                            {typeof marks[key] ===
+                                            "number"
+                                                ? `${marks[key]} / 100`
+                                                : "Not graded"}
+                                        </span>
+                                    </div>
+                                ))}
 
-                            <span className="font-semibold text-gray-800">
-                                {isGraded
-                                    ? `${grade} / 100`
-                                    : "Not graded"}
+                                <div className="stu-grade-row">
+
+                                    <span className="font-semibold">
+                                        Average
+                                    </span>
+
+                                    <span className="font-bold">
+                                        {isGraded
+                                            ? `${score.toFixed(1)} / 100`
+                                            : "Not graded"}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+                            <span className="mv-hero-spark">
+                                {level}
                             </span>
 
                         </div>
 
-
-                        <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-
-                            <div
-                                className="h-full bg-blue-500 rounded-full"
-                                style={{
+                        {/* the average bar: the width is animated, so the
+                            fill glides up to the mark rather than
+                            appearing pre-filled. Not graded stays at an
+                            accurate zero. */}
+                        <div className="mv-bar mt-5">
+                            <motion.div
+                                className="mv-bar-fill"
+                                initial={{ width: "0%" }}
+                                animate={{
                                     width: isGraded
-                                        ? `${grade}%`
+                                        ? `${score}%`
                                         : "0%"
                                 }}
-                            />
+                                transition={{
+                                    type: "spring",
+                                    stiffness: 80,
+                                    damping: 18,
 
+                                    //wait for the entry animation to
+                                    //settle before the fill runs
+                                    delay: isGraded
+                                        ? 0.3
+                                        : 0
+                                }}
+                            />
                         </div>
 
+                        <div className="stu-subject-meta mt-3">
 
-                        <div className="flex items-center justify-between gap-3 text-xs mt-2">
-
-                            <span className="text-blue-600 font-medium">
+                            <span className="stu-level-text">
                                 Level {level}
                             </span>
 
-                            <span className="text-gray-500">
-                                {xp.toLocaleString()} XP
+                            <span className="stu-meta-dim">
+                                {isGraded
+                                    ? `${animatedXp.toLocaleString()} XP`
+                                    : `${animatedXp.toLocaleString()} XP`}
                             </span>
 
                         </div>
 
                     </div>
-
-                </div>
-
-            </div>
+                </motion.div>
 
 
-            {/* Loading and failure are reported once, above the units */}
-            {loading && (
-                <div className="bg-white border border-gray-200 rounded-2xl p-5 flex items-center gap-3 text-sm text-gray-500">
-
-                    <Loader2
-                        size={18}
-                        className="animate-spin"
-                    />
-
-                    Loading lesson PDFs...
-
-                </div>
-            )}
-
-
-            {error && (
-                <div className="bg-white border border-red-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
-
-                    <p className="text-sm text-red-600">
-                        {error}
-                    </p>
-
-                    <button
-                        type="button"
-                        onClick={reload}
-                        className="px-4 py-2 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold cursor-pointer transition-colors"
+                {/* Loading is a skeleton shaped like a unit card, not a
+                    spinner: the page keeps its height once data lands */}
+                {loading && (
+                    <motion.div
+                        variants={blurRise(0.05)}
+                        className="stu-card"
                     >
-                        Try again
-                    </button>
+                        <div className="mb-4 flex items-center gap-3">
+                            <SkeletonBlock className="mv-skel-avatar" />
+                            <SkeletonBlock className="mv-skel-line w-1/3 flex-1" />
+                        </div>
 
-                </div>
-            )}
-
-
-            {/* Nothing uploaded for this subject and grade yet */}
-            {!loading && !error && units.length === 0 && (
-                <div className="bg-white border border-gray-200 rounded-2xl shadow-sm py-14 text-center">
-
-                    <FileText
-                        size={42}
-                        className="mx-auto text-gray-300 mb-4"
-                    />
-
-                    <p className="text-gray-500">
-                        No {librarySubject} lesson PDFs for{" "}
-                        Grade {student?.classroom} yet.
-                    </p>
-
-                    <p className="text-sm text-gray-400 mt-2">
-                        Lessons are published one grade at a time, so a PDF uploaded for another grade will not appear here.
-                        A unit appears here once a PDF is uploaded for Grade {student?.classroom}.
-                    </p>
-
-                </div>
-            )}
+                        <div className="stu-unit-grid">
+                            {[1, 2].map(index => (
+                                <SkeletonCard
+                                    key={index}
+                                />
+                            ))}
+                        </div>
+                    </motion.div>
+                )}
 
 
-            {/* One card per uploaded unit, holding that unit's lessons */}
-            {units.length > 0 && (
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                {error && (
+                    <motion.div
+                        variants={blurRise(0.05)}
+                        className="stu-error-card"
+                    >
 
-                    {units.map((unit) => (
-                        <div
-                            key={unit.unit}
-                            className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm"
+                        <p className="stu-error-text">
+                            {error}
+                        </p>
+
+                        <button
+                            type="button"
+                            onClick={reload}
+                            className="mv-btn-ghost"
                         >
+                            <RefreshCw size={14} />
+                            Try again
+                        </button>
 
-                            <div className="flex items-center justify-between">
-
-                                <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-blue-50 text-blue-600">
-
-                                    <BookOpen
-                                        size={20}
-                                    />
-
-                                </div>
+                    </motion.div>
+                )}
 
 
-                                <span className="text-xs font-medium px-3 py-1 rounded-full bg-blue-50 text-blue-600">
-                                    {unit.pdfCount}{" "}
-                                    {unit.pdfCount === 1
-                                        ? "PDF"
-                                        : "PDFs"}
-                                </span>
+                {/* Nothing uploaded for this subject and grade yet */}
+                {!loading && !error && units.length === 0 && (
+                    <motion.div variants={blurRise(0.05)}>
+                        <div className="stu-empty">
 
-                            </div>
+                            <FileText
+                                size={42}
+                                className="stu-empty-icon"
+                            />
 
-
-                            <h2 className="text-lg font-bold text-gray-900 mt-5">
-                                Unit {unit.unit}
-                            </h2>
-
-                            <p className="text-sm text-gray-500 mt-1">
-                                {unit.lessonCount}{" "}
-                                {unit.lessonCount === 1
-                                    ? "lesson"
-                                    : "lessons"}
+                            <p className="stu-empty-text">
+                                No {displaySubject} lesson
+                                PDFs for Grade{" "}
+                                {student?.classroom} yet.
                             </p>
 
-
-                            {/* This unit's lesson PDFs, one group per
-                                lesson, so a lesson reads as
-                                "Lesson 1 -> PDF 1". */}
-                            <div className="mt-5 pt-4 border-t border-gray-100">
-
-                                <div className="flex items-center gap-2 text-gray-500">
-
-                                    <FileText
-                                        size={15}
-                                    />
-
-                                    <p className="text-xs font-semibold uppercase tracking-wide">
-                                        {librarySubject}{" "}
-                                        Lesson PDFs
-                                    </p>
-
-                                </div>
-
-
-                                <div className="mt-3">
-
-                                    <UnitLessonPdfs
-                                        lessons={
-                                            unit.lessons
-                                        }
-                                        onOpen={(pdf) =>
-                                            navigate(
-                                                `/lessons/${pdf._id}`
-                                            )
-                                        }
-                                    />
-
-                                </div>
-
-                            </div>
+                            <p className="stu-empty-hint">
+                                {emptyHint}
+                            </p>
 
                         </div>
-                    ))}
+                    </motion.div>
+                )}
+
+
+                {/* One card per uploaded unit, holding that unit's lessons,
+                    staggered in */}
+                {!loading && units.length > 0 && (
+                    <motion.div
+                        className="stu-unit-grid"
+                        variants={staggerContainer()}
+                    >
+
+                        {units.map(unit => (
+                            <UnitCard
+                                key={unit.unit}
+                                unit={unit}
+                                librarySubject={
+                                    displaySubject
+                                }
+                                onOpen={pdf =>
+                                    navigate(
+                                        `/lessons/${pdf._id}`
+                                    )
+                                }
+                            />
+                        ))}
+
+                    </motion.div>
+                )}
+
+
+                <motion.div variants={blurRise(0.1)}>
+                    <div className="stu-card">
+
+                        <div className="stu-about-head">
+
+                            <div className="mv-icon-tile">
+                                <BookOpen size={20} />
+                            </div>
+
+                            <h2 className="stu-card-title">
+                                About this subject
+                            </h2>
+
+                        </div>
+
+                        <p className="stu-about-text">
+                            {aboutText}
+                        </p>
+
+                    </div>
+                </motion.div>
+
+
+            </motion.div>
+        </MotionConfig>
+    );
+}
+
+
+//one unit card: lifts on hover; its lessons open the lesson page
+function UnitCard({
+    unit,
+    librarySubject,
+    onOpen
+}) {
+    const tactile = useTactile();
+
+    return (
+        <motion.div
+            variants={blurRise()}
+            {...tactile}
+            className="stu-card-sm"
+        >
+
+            <div className="stu-unit-head">
+
+                <div className="mv-icon-tile">
+
+                    <BookOpen size={20} />
 
                 </div>
-            )}
 
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-
-                <div className="flex items-center gap-3">
-
-                    <BookOpen
-                        size={22}
-                        className="text-blue-500"
-                    />
-
-                    <h2 className="text-lg font-bold text-gray-900">
-                        About this subject
-                    </h2>
-
-                </div>
-
-                <p className="text-sm text-gray-500 mt-3">
-                    The units and lessons above are the{" "}
-                    {librarySubject} lesson library for your
-                    grade: each lesson lists the PDFs that
-                    were uploaded for it, in order. That is
-                    currently {totalPdfs}{" "}
-                    {totalPdfs === 1 ? "PDF" : "PDFs"} across{" "}
-                    {units.length}{" "}
-                    {units.length === 1 ? "unit" : "units"}.
-                </p>
+                <span className="mv-pill mv-pill-blue">
+                    {unit.pdfCount}{" "}
+                    {unit.pdfCount === 1
+                        ? "PDF"
+                        : "PDFs"}
+                </span>
 
             </div>
 
 
-        </div>
+            <h2 className="stu-unit-title">
+                Unit {unit.unit}
+            </h2>
+
+            <p className="stu-unit-subtitle">
+                {unit.lessonCount}{" "}
+                {unit.lessonCount === 1
+                    ? "lesson"
+                    : "lessons"}
+            </p>
+
+
+            {/* This unit's lesson PDFs, one group per lesson, so a lesson
+                reads as "Lesson 1 -> PDF 1". */}
+            <div className="stu-unit-section">
+
+                <div className="stu-unit-section-head">
+
+                    <FileText size={15} />
+
+                    <p className="stu-section-label">
+                        {librarySubject}{" "}
+                        Lesson PDFs
+                    </p>
+
+                </div>
+
+
+                <div className="mt-3">
+
+                    <UnitLessonPdfs
+                        lessons={unit.lessons}
+                        onOpen={onOpen}
+                    />
+
+                </div>
+
+            </div>
+
+        </motion.div>
     );
 }
 

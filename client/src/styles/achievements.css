@@ -1,0 +1,545 @@
+/* Achievements badge wall (dark) + profile achievements section (light).
+   The wall is deliberately its own dark island inside the light student
+   shell: every colour here is hardcoded, never a theme variable, so the two
+   surfaces can never bleed into each other. */
+
+@layer components {
+
+    /* ---- the dark badge wall ---------------------------------------- */
+
+    .achv-page {
+        position: relative;
+        overflow: hidden;
+        min-height: 72vh;
+        padding: 2.75rem 2rem 3rem;
+        border-radius: 20px;
+        color: #f4f2ff;
+        background:
+            radial-gradient(640px 320px at 12% -5%, rgba(124, 58, 237, 0.28), transparent 62%),
+            radial-gradient(520px 280px at 88% 6%, rgba(236, 72, 153, 0.14), transparent 60%),
+            radial-gradient(420px 240px at 50% 110%, rgba(34, 211, 238, 0.08), transparent 60%),
+            #0b0a17;
+        border: 1px solid rgba(139, 124, 246, 0.18);
+    }
+
+    /* hero */
+    .achv-hero {
+        text-align: center;
+        padding: 0.5rem 0 1.75rem;
+    }
+
+    .achv-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: #b9b3e6;
+        background: rgba(139, 124, 246, 0.12);
+        border: 1px solid rgba(139, 124, 246, 0.3);
+    }
+
+    .achv-title {
+        margin-top: 1.1rem;
+        font-family: var(--sans);
+        font-size: clamp(2rem, 5vw, 3.2rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        color: #ffffff;
+    }
+
+    /*the whole headline reads as one colour: no gradient on the second
+    half, so the sentence sits at a single weight of white*/
+    .achv-title-grad {
+        color: #ffffff;
+    }
+
+    .achv-sub {
+        margin-top: 0.8rem;
+        font-size: 0.95rem;
+        color: #ffffff;
+    }
+
+    /* wall panel */
+    .achv-wall {
+        margin-top: 1.5rem;
+        padding: 1.5rem;
+        border-radius: 24px;
+        background: rgba(23, 20, 46, 0.75);
+        border: 1px solid rgba(139, 124, 246, 0.16);
+    }
+
+    .achv-wall-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+    }
+
+    .achv-wall-label {
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.22em;
+        color: #7d78a3;
+    }
+
+    .achv-wall-count {
+        margin-top: 0.35rem;
+        font-size: 1.9rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: #fff;
+    }
+
+    .achv-wall-count span {
+        font-size: 0.95rem;
+        font-weight: 500;
+        color: #8b87a8;
+    }
+
+    .achv-progress {
+        margin-top: 0.6rem;
+        height: 8px;
+        width: 240px;
+        max-width: 100%;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+    }
+
+    .achv-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, #8b5cf6, #ec4899);
+    }
+
+    .achv-filters {
+        display: flex;
+        gap: 0.4rem;
+    }
+
+    .achv-filter {
+        padding: 0.4rem 0.95rem;
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #a5a0c8;
+        background: transparent;
+        border: 1px solid rgba(139, 124, 246, 0.3);
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .achv-filter:hover {
+        color: #fff;
+        border-color: rgba(139, 124, 246, 0.6);
+    }
+
+    .achv-filter-active {
+        background: #7c3aed;
+        border-color: #7c3aed;
+        color: #fff;
+    }
+
+    /* grid + cards */
+    .achv-grid {
+        margin-top: 1.5rem;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1.5rem 1rem;
+    }
+
+    @media (min-width: 640px) {
+        .achv-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (min-width: 900px) {
+        .achv-grid { grid-template-columns: repeat(5, 1fr); }
+    }
+
+    .achv-card {
+        position: relative;
+        text-align: center;
+    }
+
+    /* the requirement tooltip: always in the DOM, revealed on hover/focus */
+    .achv-tip {
+        position: absolute;
+        bottom: calc(100% + 10px);
+        left: 50%;
+        z-index: 30;
+        width: max-content;
+        max-width: 220px;
+        padding: 0.45rem 0.7rem;
+        border-radius: 10px;
+        background: #1c1936;
+        border: 1px solid rgba(139, 124, 246, 0.35);
+        color: #e6e3ff;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 4px);
+        pointer-events: none;
+        transition: opacity 0.15s ease, transform 0.15s ease,
+            visibility 0.15s;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .achv-tip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-top-color: #1c1936;
+    }
+
+    .achv-tip em {
+        display: block;
+        margin-top: 2px;
+        font-style: normal;
+        font-size: 10px;
+        font-weight: 700;
+        color: #a5a0c8;
+    }
+
+    .achv-card:hover .achv-tip,
+    .achv-card:focus-visible .achv-tip,
+    .achv-card:focus-within .achv-tip {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, 0);
+    }
+
+    .achv-card-locked {
+        opacity: 0.45;
+    }
+
+    .achv-name {
+        margin-top: 0.6rem;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        color: #fff;
+    }
+
+    .achv-tag {
+        margin-top: 0.2rem;
+        font-size: 11px;
+        line-height: 1.4;
+        color: #8b87a8;
+    }
+
+    .achv-prog {
+        margin-top: 0.25rem;
+        font-size: 10px;
+        font-weight: 600;
+        color: #a5a0c8;
+    }
+
+    /* badge tiles */
+    .achv-tile {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        width: 100%;
+        aspect-ratio: 1;
+        border-radius: 22px;
+        color: rgba(255, 255, 255, 0.95);
+        border: 2px solid transparent;
+    }
+
+    .achv-tile-sm {
+        border-radius: 16px;
+        gap: 0.3rem;
+    }
+
+    .achv-tile-label {
+        font-size: 9px;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.9);
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .achv-tile-sm .achv-tile-label {
+        font-size: 7px;
+        letter-spacing: 0.1em;
+    }
+
+    /* tile finishes */
+    .achv-tile-metallic {
+        background: linear-gradient(135deg, #fef3c7, #fbbf24 45%, #b45309);
+        color: #713f12;
+        box-shadow: 0 8px 24px -8px rgba(251, 191, 36, 0.5);
+    }
+
+    .achv-tile-metallic .achv-tile-label {
+        color: #713f12;
+        text-shadow: none;
+    }
+
+    .achv-tile-ember {
+        background: linear-gradient(135deg, #431407, #ea580c 60%, #fb923c);
+        border-color: #fb923c;
+        box-shadow: 0 0 22px rgba(249, 115, 22, 0.55);
+    }
+
+    .achv-tile-violet {
+        background: linear-gradient(135deg, #4c1d95, #7c3aed 55%, #a78bfa);
+    }
+
+    .achv-tile-teal {
+        background: linear-gradient(135deg, #134e4a, #0d9488 55%, #2dd4bf);
+        border-color: #2dd4bf;
+        box-shadow: 0 0 20px rgba(45, 212, 191, 0.45);
+    }
+
+    .achv-tile-magenta {
+        background: linear-gradient(135deg, #831843, #db2777 55%, #f472b6);
+    }
+
+    .achv-tile-azure {
+        background: linear-gradient(135deg, #1e3a8a, #2563eb 55%, #60a5fa);
+    }
+
+    .achv-tile-volt {
+        background: linear-gradient(135deg, #14532d, #16a34a 55%, #4ade80);
+        border-color: #4ade80;
+        box-shadow: 0 0 22px rgba(74, 222, 128, 0.5);
+        color: #052e16;
+    }
+
+    .achv-tile-volt .achv-tile-label {
+        color: #052e16;
+        text-shadow: none;
+    }
+
+    .achv-tile-graphite {
+        background: linear-gradient(135deg, #1f2937, #374151 55%, #6b7280);
+        border-color: #9ca3af;
+    }
+
+    .achv-tile-holo {
+        background: linear-gradient(120deg, #7c3aed, #db2777 40%, #0891b2 75%, #a3e635);
+        box-shadow: 0 0 22px rgba(168, 85, 247, 0.45);
+    }
+
+    .achv-tile-bronze {
+        background: linear-gradient(135deg, #451a03, #b45309 55%, #f59e0b);
+        border-color: #f59e0b;
+        box-shadow: 0 0 18px rgba(245, 158, 11, 0.4);
+    }
+
+    .achv-tile-indigo {
+        background: linear-gradient(135deg, #1e1b4b, #4338ca 55%, #818cf8);
+    }
+
+    .achv-tile-jade {
+        background: linear-gradient(135deg, #022c22, #059669 55%, #34d399);
+    }
+
+    .achv-tile-locked {
+        background: #16142b;
+        border-color: rgba(255, 255, 255, 0.08);
+        color: #55517a;
+    }
+
+    /* wall loading / error states */
+    .achv-loading {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 1.5rem;
+        padding: 3rem 1rem;
+        color: #8b87a8;
+        font-size: 0.85rem;
+    }
+
+    .achv-error {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        text-align: center;
+        font-size: 0.85rem;
+        color: #f87171;
+    }
+
+    /* keep-going footer */
+    .achv-keepgoing {
+        margin-top: 2rem;
+        padding: 2.25rem 1.5rem;
+        text-align: center;
+        border-radius: 24px;
+        background: rgba(23, 20, 46, 0.75);
+        border: 1px solid rgba(139, 124, 246, 0.16);
+    }
+
+    .achv-keepgoing-icon {
+        margin: 0 auto;
+        color: #fbbf24;
+        filter: drop-shadow(0 4px 12px rgba(251, 191, 36, 0.5));
+    }
+
+    .achv-keepgoing-title {
+        margin-top: 0.9rem;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #fff;
+    }
+
+    .achv-keepgoing-sub {
+        margin-top: 0.4rem;
+        font-size: 0.85rem;
+        color: #8b87a8;
+    }
+
+    /* small screens: the wall breathes less */
+    @media (max-width: 640px) {
+        .achv-page {
+            padding: 2rem 1rem 2.25rem;
+            border-radius: 16px;
+        }
+
+        .achv-wall {
+            padding: 1.1rem;
+        }
+    }
+
+    /* ---- profile achievements section (light, theme variables) -------- */
+
+    .pach-progress {
+        height: 8px;
+        margin: 1rem 0 1.25rem;
+        border-radius: 999px;
+        background: var(--border);
+        overflow: hidden;
+    }
+
+    .pach-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--accent), var(--warm));
+        transition: width 0.6s ease;
+    }
+
+    .pach-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        padding: 2.5rem 1rem;
+        color: var(--text-soft);
+        font-size: 13px;
+    }
+
+    .pach-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 0.9rem;
+    }
+
+    .pach-cell {
+        position: relative;
+        text-align: center;
+    }
+
+    /* the same requirement tooltip, in the light theme */
+    .pach-tip {
+        position: absolute;
+        bottom: calc(100% + 8px);
+        left: 50%;
+        z-index: 30;
+        width: max-content;
+        max-width: 200px;
+        padding: 0.4rem 0.65rem;
+        border-radius: 8px;
+        background: var(--ink);
+        color: var(--ink-contrast);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.4;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transform: translate(-50%, 4px);
+        pointer-events: none;
+        transition: opacity 0.15s ease, transform 0.15s ease,
+            visibility 0.15s;
+        box-shadow: var(--shadow);
+    }
+
+    .pach-tip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border: 5px solid transparent;
+        border-top-color: var(--ink);
+    }
+
+    .pach-tip em {
+        display: block;
+        margin-top: 2px;
+        font-style: normal;
+        font-size: 10px;
+        font-weight: 700;
+        opacity: 0.75;
+    }
+
+    .pach-cell:hover .pach-tip,
+    .pach-cell:focus-visible .pach-tip,
+    .pach-cell:focus-within .pach-tip {
+        opacity: 1;
+        visibility: visible;
+        transform: translate(-50%, 0);
+    }
+
+    .pach-cell-locked {
+        opacity: 0.4;
+    }
+
+    .pach-name {
+        margin-top: 0.4rem;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--text);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pach-more {
+        margin-top: 1.1rem;
+        text-align: right;
+    }
+
+    .pach-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent);
+        text-decoration: none;
+    }
+
+    .pach-link:hover {
+        text-decoration: underline;
+    }
+}

@@ -7,9 +7,13 @@
 //or a lesson that holds nothing.
 //
 //The server pins a student to their own grade, so the caller only names
-//the subject. It has to be a library subject (English / Math / Natural
-//Sciences): a student page whose own name differs should pass it through
-//librarySubjectFor() from ./subjects first.
+//the subject. That name is the catalogue's, which is also what the library
+//stores (see materialControllers.js), so the caller passes its subject as
+//it is.
+//
+//A course page passes `{ course }` instead (and no subject): the server
+//then reads that course's own uploads, so the school library's files for a
+//subject that shares the course's name never mix into it.
 
 import {
     useCallback,
@@ -26,7 +30,7 @@ const unitOf = (material) =>
         ? Number(material.unit)
         : 1;
 
-function useLessonMaterials(subject) {
+function useLessonMaterials(subject, { course } = {}) {
     const [materials, setMaterials] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
@@ -37,7 +41,7 @@ function useLessonMaterials(subject) {
 
         try {
             setMaterials(
-                await getMaterials({ subject })
+                await getMaterials({ subject, course })
             );
         } catch (err) {
             setError(
@@ -47,7 +51,7 @@ function useLessonMaterials(subject) {
         } finally {
             setLoading(false);
         }
-    }, [subject]);
+    }, [subject, course]);
 
     useEffect(() => {
         //defer so the effect body performs no synchronous

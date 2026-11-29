@@ -10,26 +10,49 @@ import apiClient from "../../shared/api/apiClient";
 
 //generate a quiz from one of the student's own notes. The returned
 //questions deliberately carry no correct answers.
-export const createQuizAttempt = async (noteId) => {
-  const { data } = await apiClient.post("/quizzes", {
-    noteId
-  });
+//one POST for both sources. The response carries the slice the server
+//actually used, because a stale slice index is clamped server-side.
+const createAttempt = async (payload) => {
+  const { data } = await apiClient.post(
+    "/quizzes",
+    payload
+  );
 
-  return data.attempt;
+  return {
+    attempt: data.attempt,
+    sliceIndex: data.attempt?.sliceIndex ?? 0,
+    totalSlices: data.attempt?.totalSlices ?? 1
+  };
 };
+
+//generate a quiz from one slice of one of the student's own notes. The
+//returned questions deliberately carry no correct answers.
+export const createQuizAttempt = async (
+  noteId,
+  { sliceIndex = 0, askedQuestions = [] } = {}
+) =>
+  createAttempt({
+    noteId,
+    sliceIndex,
+    ...(askedQuestions.length
+      ? { askedQuestions }
+      : {})
+  });
 
 //generate a quiz from a lesson PDF instead of a note. The lesson has to be
 //one the student may see; the server checks that, and reads the text it
 //stored for that lesson.
 export const createMaterialQuizAttempt = async (
-  materialId
-) => {
-  const { data } = await apiClient.post("/quizzes", {
-    materialId
+  materialId,
+  { sliceIndex = 0, askedQuestions = [] } = {}
+) =>
+  createAttempt({
+    materialId,
+    sliceIndex,
+    ...(askedQuestions.length
+      ? { askedQuestions }
+      : {})
   });
-
-  return data.attempt;
-};
 
 //answer a generated quiz. Resolves to the graded result:
 //{ correct, total, xpAwarded, results: [{ correct, given, correctAnswer }] }

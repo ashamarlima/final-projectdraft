@@ -1,0 +1,2472 @@
+/* Student shell.
+ *
+ * The student app is the same icon-rail + contextual-top-nav shape as the
+ * admin shell but with its own link set and a couple of XP header pills,
+ * so it keeps its own `stu-` names rather than borrowing the `crm-` ones.
+ *
+ * Active/idle navigation states are separate classes (rather than one base
+ * plus a tint) so a hover utility never fights the active background.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- shell ------------------------------------------------------- */
+
+    .stu-shell {
+        @apply flex flex-row h-screen w-full bg-white text-gray-800;
+    }
+
+    /* ---- the icon rail ------------------------------------------------ */
+
+    /*Same pattern as crm.css: one icon per section, logout pinned to the
+      bottom of the rail. The shell is exactly the viewport, so the rail
+      fills it and its own nav centers in the middle.*/
+    .stu-rail {
+        @apply relative z-30 flex h-full w-16 shrink-0 flex-col items-center border-r border-slate-200 bg-slate-50 pb-4 pt-2;
+    }
+
+    .stu-rail-nav {
+        @apply flex flex-1 flex-col items-center justify-center gap-3;
+    }
+
+    .stu-rail-item {
+        @apply relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-xl text-slate-400 transition-all duration-150 hover:-translate-y-0.5 hover:scale-110 hover:bg-white hover:text-slate-900 active:scale-95;
+    }
+
+    .stu-rail-item-active {
+        @apply bg-blue-600 text-white shadow-md hover:bg-blue-600 hover:text-white;
+    }
+
+    /*the rail's hover label, floating to the button's right (same as the
+      admin rail's tip)*/
+    .stu-rail-tip {
+        @apply pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white opacity-0 shadow-lg transition-opacity duration-150;
+    }
+
+    .stu-rail-item:hover .stu-rail-tip,
+    .stu-rail-item:focus-visible .stu-rail-tip {
+        @apply opacity-100;
+    }
+
+    .stu-rail-footer {
+        @apply flex flex-col items-center gap-3 border-t border-slate-100 pt-3;
+    }
+
+    /* ---- the contextual header ---------------------------------------- */
+
+    .stu-header {
+        @apply flex h-20 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-8;
+    }
+
+    .stu-header-brand {
+        @apply flex shrink-0 items-center gap-2;
+    }
+
+    .stu-brand-mark {
+        @apply flex h-8 w-8 items-center justify-center rounded-lg bg-slate-900 font-bold text-white text-base;
+    }
+
+    .stu-brand-name {
+        @apply text-lg font-bold text-slate-900;
+    }
+
+    /*the pill row holding the open section's pages, matching the admin
+      header's strip*/
+    .stu-topnav {
+        @apply flex flex-1 items-center justify-center gap-1 self-center overflow-x-auto rounded-full bg-slate-100 p-1;
+    }
+
+    .stu-topnav-tab {
+        @apply cursor-pointer whitespace-nowrap rounded-full px-4 py-2 text-sm font-medium text-slate-500 transition-colors hover:text-slate-900;
+    }
+
+    .stu-topnav-tab-active {
+        @apply bg-white text-slate-900 shadow-sm;
+    }
+
+    /* ---- main / header ----------------------------------------------- */
+
+    .stu-main {
+        @apply flex h-full min-w-0 flex-1 flex-col overflow-hidden;
+    }
+
+    .stu-header {
+        @apply flex h-20 shrink-0 items-center gap-4 border-b border-slate-200 bg-white px-8;
+    }
+
+    .stu-header-title {
+        @apply text-2xl font-bold text-gray-800;
+    }
+
+    .stu-header-actions {
+        @apply flex items-center gap-3;
+    }
+
+    .stu-level-pill {
+        @apply hidden rounded-full bg-blue-50 px-4 py-2 text-sm font-semibold text-blue-500 sm:block;
+    }
+
+    .stu-xp-pill {
+        @apply hidden items-center gap-2 rounded-full bg-indigo-50 px-4 py-2 text-sm font-semibold text-indigo-500 md:flex;
+    }
+
+    .stu-icon-btn {
+        @apply cursor-pointer rounded-full p-2 text-gray-700 hover:bg-gray-100;
+    }
+
+    .stu-avatar {
+        @apply flex h-10 w-10 items-center justify-center rounded-full bg-gray-300 text-sm font-bold text-gray-800;
+    }
+
+    .stu-content {
+        @apply flex-1 overflow-y-auto bg-gray-50 p-6 lg:p-8;
+    }
+
+    /*the centered content envelope, same idea as .crm-frame on the admin
+      shell*/
+    .stu-frame {
+        @apply mx-auto flex w-full max-w-[1700px] flex-col;
+    }
+
+    /* ---- shared page scaffold ---------------------------------------- */
+
+    .stu-page {
+        @apply space-y-6;
+    }
+
+    .stu-page-title {
+        @apply text-2xl font-bold text-gray-900;
+    }
+
+    .stu-page-subtitle {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    /* ---- cards ------------------------------------------------------- */
+
+    .stu-card {
+        @apply rounded-2xl border border-slate-200/80 bg-white/90 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-md;
+    }
+
+    .stu-card-sm {
+        @apply rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-md transition-all duration-200 hover:border-[#c9e0fb] hover:shadow-lg hover:shadow-[#1d5fa8]/10;
+    }
+
+    /* the shared badge morph: any card's pale icon tile fills with the
+       blue gradient and tips as its card is hovered */
+    .stu-card:hover .mv-icon-tile,
+    .stu-card-sm:hover .mv-icon-tile {
+        @apply -rotate-[4deg] scale-110 bg-gradient-to-br from-blue-600 to-indigo-600 text-white;
+    }
+
+    .stu-card-title {
+        @apply text-lg font-bold text-gray-900;
+    }
+
+    /* a short explanatory line under a card title */
+    .stu-note {
+        @apply mt-2 text-sm text-gray-500;
+    }
+
+    /* ---- stat cards -------------------------------------------------- */
+
+    .stu-stats {
+        @apply grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4;
+    }
+
+    .stu-stat {
+        @apply rounded-2xl border border-gray-200 bg-white p-5 shadow-sm;
+    }
+
+    .stu-stat-row {
+        @apply flex items-start justify-between gap-4;
+    }
+
+    .stu-stat-body {
+        @apply min-w-0;
+    }
+
+    .stu-stat-label {
+        @apply text-sm text-gray-500;
+    }
+
+    .stu-stat-value {
+        @apply mt-2 truncate text-3xl font-bold text-gray-900;
+    }
+
+    .stu-stat-desc {
+        @apply mt-1 text-xs text-gray-400;
+    }
+
+    .stu-stat-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl;
+    }
+
+    /* ---- progress bars ----------------------------------------------- */
+
+    .stu-bar {
+        @apply h-2 overflow-hidden rounded-full bg-gray-200;
+    }
+
+    .stu-bar-fill {
+        @apply h-full rounded-full;
+    }
+
+    /* ---- two-column split -------------------------------------------- */
+
+    .stu-split {
+        @apply grid grid-cols-1 gap-6 xl:grid-cols-3;
+    }
+
+    .stu-split-main {
+        @apply xl:col-span-2;
+    }
+
+    /* ---- subject grade rows (dashboard) ------------------------------ */
+
+    .stu-grade-row {
+        @apply mb-2 flex justify-between text-sm;
+    }
+
+    .stu-grade-name {
+        @apply text-gray-600;
+    }
+
+    .stu-grade-value {
+        @apply font-medium text-gray-800;
+    }
+
+    .stu-grade-list {
+        @apply mt-6 space-y-4;
+    }
+
+    .stu-focus-list {
+        @apply mt-5 space-y-4;
+    }
+
+    /* ---- tip boxes --------------------------------------------------- */
+
+    .stu-tip {
+        @apply rounded-xl p-4;
+    }
+
+    .stu-tip-blue {
+        @apply bg-blue-50;
+    }
+
+    .stu-tip-green {
+        @apply bg-green-50;
+    }
+
+    .stu-tip-title {
+        @apply text-sm font-semibold;
+    }
+
+    .stu-tip-title-blue {
+        @apply text-blue-700;
+    }
+
+    .stu-tip-title-green {
+        @apply text-green-700;
+    }
+
+    .stu-tip-text {
+        @apply mt-1 text-xs;
+    }
+
+    .stu-tip-text-blue {
+        @apply text-blue-500;
+    }
+
+    .stu-tip-text-green {
+        @apply text-green-600;
+    }
+
+    /* ---- subject grade cards (My Grades) ----------------------------- */
+
+    .stu-grade-grid {
+        @apply grid grid-cols-1 gap-6 md:grid-cols-3;
+    }
+
+    .stu-subject-card {
+        @apply rounded-2xl border border-gray-200 bg-white p-6 shadow-sm;
+    }
+
+    .stu-subject-top {
+        @apply flex items-start justify-between;
+    }
+
+    .stu-subject-label {
+        @apply font-medium text-gray-500;
+    }
+
+    .stu-subject-score {
+        @apply mt-3 text-3xl font-bold text-gray-900;
+    }
+
+    .stu-subject-max {
+        @apply mt-2 text-sm text-gray-400;
+    }
+
+    .stu-subject-icon {
+        @apply rounded-xl p-3;
+    }
+
+    .stu-average-card {
+        @apply flex items-center justify-between rounded-2xl border border-gray-200 bg-white p-6 shadow-sm;
+    }
+
+    .stu-average-label {
+        @apply flex items-center gap-2 font-medium text-gray-500;
+    }
+
+    .stu-average-note {
+        @apply mt-1 text-sm text-gray-400;
+    }
+
+    .stu-average-value {
+        @apply text-4xl font-bold text-green-600;
+    }
+
+    /* ---- text helpers ------------------------------------------------ */
+
+    .stu-muted {
+        @apply text-sm text-gray-500;
+    }
+
+    .stu-hint {
+        @apply text-xs text-gray-400;
+    }
+
+    .stu-clamp {
+        @apply line-clamp-2;
+    }
+
+    .stu-title-xl {
+        @apply text-xl font-bold text-gray-900;
+    }
+
+    /* ---- generic buttons --------------------------------------------- */
+
+    .stu-btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-blue-600 disabled:opacity-50;
+    }
+
+    .stu-btn-block {
+        @apply w-full cursor-pointer rounded-xl bg-blue-500 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-600;
+    }
+
+    .stu-btn-ghost {
+        @apply inline-flex cursor-pointer items-center gap-2 text-sm text-gray-500 hover:text-gray-800 disabled:opacity-50;
+    }
+
+    .stu-btn-back {
+        @apply inline-flex cursor-pointer items-center gap-2 text-sm text-gray-500 hover:text-gray-800;
+    }
+
+    /* the picker the study hub reads notes from */
+
+    .stu-select {
+        @apply w-full cursor-pointer rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-gray-700 transition-colors hover:border-blue-300;
+    }
+
+    /* ---- icon tiles -------------------------------------------------- */
+
+    .stu-icon-tile {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600;
+    }
+
+    /* ---- page head with a trailing action ---------------------------- */
+
+    .stu-page-head {
+        @apply flex items-start justify-between gap-4;
+    }
+
+    /* ---- alerts, info, states ---------------------------------------- */
+
+    .stu-alert-error {
+        @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700;
+    }
+
+    .stu-error-card {
+        @apply flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-red-200 bg-white p-5;
+    }
+
+    .stu-error-text {
+        @apply text-sm text-red-600;
+    }
+
+    .stu-info {
+        @apply flex items-center gap-3 rounded-2xl border border-gray-200 bg-white p-5 text-sm text-gray-500;
+    }
+
+    .stu-empty {
+        @apply rounded-2xl border border-gray-200 bg-white py-14 text-center shadow-sm;
+    }
+
+    .stu-empty-icon {
+        @apply mx-auto mb-4 text-gray-300;
+    }
+
+    .stu-empty-text {
+        @apply text-gray-500;
+    }
+
+    .stu-empty-hint {
+        @apply mt-2 text-sm text-gray-400;
+    }
+
+    .stu-loading {
+        @apply rounded-2xl border border-gray-200 bg-white py-16 text-center text-gray-500 shadow-sm;
+    }
+
+    .stu-loading-plain {
+        @apply py-16 text-center text-gray-500;
+    }
+
+    .stu-loading-icon {
+        @apply mx-auto mb-3 animate-spin;
+    }
+
+    .stu-pad {
+        @apply p-6;
+    }
+
+    /* ---- subject page ------------------------------------------------ */
+
+    .stu-subject-head {
+        @apply flex flex-col justify-between gap-6 md:flex-row md:items-center;
+    }
+
+    .stu-subject-name {
+        @apply mt-1 text-2xl font-bold text-gray-900;
+    }
+
+    .stu-subject-desc {
+        @apply mt-2 max-w-2xl text-sm text-gray-500;
+    }
+
+    .stu-grade-block {
+        @apply min-w-52;
+    }
+
+    .stu-grade-strong {
+        @apply font-semibold text-gray-800;
+    }
+
+    .stu-bar-fill-blue {
+        @apply bg-blue-500;
+    }
+
+    .stu-subject-meta {
+        @apply mt-2 flex items-center justify-between gap-3 text-xs;
+    }
+
+    .stu-level-text {
+        @apply font-medium text-blue-600;
+    }
+
+    .stu-meta-dim {
+        @apply text-gray-500;
+    }
+
+    .stu-unit-grid {
+        @apply grid grid-cols-1 gap-5 lg:grid-cols-3;
+    }
+
+    .stu-unit-head {
+        @apply flex items-center justify-between;
+    }
+
+    .stu-unit-title {
+        @apply mt-5 text-lg font-bold text-gray-900;
+    }
+
+    .stu-unit-subtitle {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    .stu-unit-section {
+        @apply mt-5 border-t border-gray-100 pt-4;
+    }
+
+    .stu-unit-section-head {
+        @apply flex items-center gap-2 text-gray-500;
+    }
+
+    .stu-section-label {
+        @apply text-xs font-semibold uppercase tracking-wide;
+    }
+
+    .stu-about-head {
+        @apply flex items-center gap-3;
+    }
+
+    .stu-about-text {
+        @apply mt-3 text-sm text-gray-500;
+    }
+
+    /* ---- quizzes page ------------------------------------------------ */
+
+    .stu-note-head {
+        @apply flex items-start gap-4;
+    }
+
+    .stu-quiz-grid {
+        @apply grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3;
+    }
+
+    .stu-quiz-card {
+        @apply flex flex-col rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-md transition-all duration-200 hover:border-[#c9e0fb] hover:shadow-lg hover:shadow-[#1d5fa8]/10;
+    }
+
+    /* the same badge morph the notes rows use: the pale icon tile fills
+       with the blue gradient and tips as the card is hovered */
+    .stu-quiz-card .mv-icon-tile {
+        @apply transition-all duration-200;
+    }
+
+    .stu-quiz-card:hover .mv-icon-tile {
+        @apply -rotate-[4deg] scale-110 bg-gradient-to-br from-blue-600 to-indigo-600 text-white;
+    }
+
+    /* the Start Quiz pill glows on card hover, tracing the card's own
+       pointer state */
+    .stu-quiz-card:hover .mv-btn-soft {
+        @apply shadow-[0_0_20px_rgb(59_130_246/0.35)];
+    }
+
+    .stu-best {
+        @apply mt-2 text-xs font-semibold text-green-600;
+    }
+
+    .stu-card-action {
+        @apply mt-auto pt-5;
+    }
+
+    .stu-list-card {
+        @apply overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm;
+    }
+
+    .stu-list-head {
+        @apply flex items-center gap-2 border-b border-gray-200 px-6 py-4;
+    }
+
+    .stu-list {
+        @apply divide-y divide-gray-100;
+    }
+
+    .stu-list-item {
+        @apply flex items-center justify-between gap-4 px-6 py-4 transition-colors hover:bg-slate-50/80;
+    }
+
+    /* the attempt rows share the badge morph too */
+    .stu-list-item .mv-icon-tile {
+        @apply transition-all duration-200;
+    }
+
+    .stu-list-item:hover .mv-icon-tile {
+        @apply -rotate-[4deg] scale-110 bg-gradient-to-br from-blue-600 to-indigo-600 text-white;
+    }
+
+    .stu-list-title {
+        @apply truncate font-medium text-gray-900;
+    }
+
+    .stu-list-score {
+        @apply shrink-0 text-sm font-semibold text-blue-600;
+    }
+
+    /* ---- leaderboard ------------------------------------------------- */
+
+    .stu-rank-head {
+        @apply flex items-center gap-3 border-b border-gray-200 p-6;
+    }
+
+    .stu-rank-row {
+        @apply flex items-center justify-between px-6 py-4;
+    }
+
+    .stu-rank-row-current {
+        @apply bg-blue-50;
+    }
+
+    .stu-rank-left {
+        @apply flex items-center gap-4;
+    }
+
+    .stu-rank-badge {
+        @apply flex h-10 w-10 items-center justify-center rounded-full font-bold;
+    }
+
+    .stu-rank-name {
+        @apply font-semibold text-gray-900;
+    }
+
+    .stu-rank-current {
+        @apply text-xs text-blue-600;
+    }
+
+    .stu-rank-right {
+        @apply text-right;
+    }
+
+    .stu-rank-xp {
+        @apply flex items-center justify-end gap-2;
+    }
+
+    .stu-rank-xp-value {
+        @apply font-semibold text-gray-800;
+    }
+
+    /* ---- achievements ------------------------------------------------ */
+
+    .stu-ach-grid {
+        @apply grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3;
+    }
+
+    .stu-ach-card {
+        @apply rounded-2xl border border-gray-200 bg-white p-5 shadow-sm;
+    }
+
+    .stu-ach-card-locked {
+        @apply rounded-2xl border border-gray-200 bg-gray-50 p-5 shadow-sm;
+    }
+
+    .stu-ach-head {
+        @apply flex items-start justify-between;
+    }
+
+    .stu-ach-icon {
+        @apply flex h-12 w-12 items-center justify-center rounded-xl bg-yellow-50 text-yellow-500;
+    }
+
+    .stu-ach-icon-locked {
+        @apply flex h-12 w-12 items-center justify-center rounded-xl bg-gray-200 text-gray-400;
+    }
+
+    .stu-ach-desc {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    .stu-ach-progress {
+        @apply mt-4 text-xs text-gray-500;
+    }
+
+    .stu-badge-unlocked {
+        @apply mt-4 inline-block rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-600;
+    }
+
+    /* a count badge (e.g. "3 PDFs") */
+    .stu-pill-blue {
+        @apply rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600;
+    }
+
+    .stu-preview {
+        @apply mt-1 line-clamp-2 text-sm text-gray-500;
+    }
+
+    .stu-preview-lg {
+        @apply mt-2 line-clamp-2 text-sm text-gray-500;
+    }
+
+    /* ---- learning path page ------------------------------------------ */
+
+    .stu-learn-grid {
+        @apply grid grid-cols-12 gap-6;
+    }
+
+    .stu-learn-main {
+        @apply col-span-12 space-y-6 xl:col-span-9;
+    }
+
+    .stu-learn-side {
+        @apply col-span-12 space-y-6 xl:col-span-3;
+    }
+
+    .stu-learn-cards {
+        @apply grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4;
+    }
+
+    .stu-learn-card {
+        @apply min-w-0 cursor-pointer rounded-2xl border border-gray-200 bg-white p-4 text-left shadow-sm transition-all hover:border-blue-300 hover:shadow-md;
+    }
+
+    .stu-learn-card-head {
+        @apply mb-4 flex items-start justify-between;
+    }
+
+    .stu-learn-icon {
+        @apply flex h-10 w-10 items-center justify-center rounded-xl font-bold;
+    }
+
+    .stu-learn-level {
+        @apply rounded-full px-3 py-1 text-xs font-medium;
+    }
+
+    .stu-learn-name {
+        @apply truncate text-lg font-bold text-gray-800;
+    }
+
+    .stu-learn-progress {
+        @apply mt-1 text-xs text-gray-500;
+    }
+
+    .stu-learn-bar {
+        @apply mt-4 h-2 w-full overflow-hidden rounded-full bg-gray-200;
+    }
+
+    .stu-learn-bar-flat {
+        @apply h-2 w-full overflow-hidden rounded-full bg-gray-200;
+    }
+
+    .stu-learn-fill {
+        @apply h-full rounded-full;
+    }
+
+    .stu-learn-fill-blue {
+        @apply h-full rounded-full bg-blue-500;
+    }
+
+    .stu-learn-panel {
+        @apply rounded-2xl border border-gray-200 bg-white p-4 shadow-sm;
+    }
+
+    .stu-learn-panel-title {
+        @apply mb-4 text-lg font-bold text-gray-800;
+    }
+
+    .stu-learn-stats {
+        @apply space-y-3 text-xs text-gray-600;
+    }
+
+    .stu-learn-stat-row {
+        @apply flex justify-between gap-3;
+    }
+
+    .stu-learn-stat-value {
+        @apply font-semibold text-gray-800;
+    }
+
+    .stu-learn-stat-value-blue {
+        @apply font-semibold text-blue-600;
+    }
+
+    .stu-learn-card-lg {
+        @apply rounded-2xl border border-gray-200 bg-white p-6 shadow-sm;
+    }
+
+    .stu-lesson-unit {
+        @apply mb-8;
+    }
+
+    .stu-lesson-unit-head {
+        @apply flex flex-col justify-between gap-4 md:flex-row md:items-center;
+    }
+
+    .stu-lesson-unit-head-mb {
+        @apply mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-center;
+    }
+
+    .stu-lesson-unit-title {
+        @apply text-xl font-bold text-gray-800;
+    }
+
+    .stu-lesson-done {
+        @apply mt-2 text-sm font-medium text-green-500;
+    }
+
+    .stu-lesson-unit-sub {
+        @apply mt-2 text-sm text-gray-500;
+    }
+
+    .stu-lesson-bar {
+        @apply h-2 w-full overflow-hidden rounded-full bg-gray-200 md:w-56;
+    }
+
+    .stu-lesson-fill-green {
+        @apply h-full rounded-full bg-green-500;
+    }
+
+    .stu-lesson-fill-blue {
+        @apply h-full rounded-full bg-blue-500;
+    }
+
+    .stu-divider {
+        @apply mb-8 border-gray-200;
+    }
+
+    .stu-lesson-list {
+        @apply space-y-8;
+    }
+
+    .stu-lesson-row {
+        @apply flex items-start gap-5;
+    }
+
+    .stu-lesson-step {
+        @apply flex flex-col items-center;
+    }
+
+    .stu-lesson-dot-done {
+        @apply flex h-11 w-11 items-center justify-center rounded-full bg-green-500 text-white shadow;
+    }
+
+    .stu-lesson-line {
+        @apply mt-2 h-14 w-1 rounded-full bg-green-500;
+    }
+
+    .stu-lesson-body {
+        @apply pt-1;
+    }
+
+    .stu-lesson-name {
+        @apply text-sm font-semibold text-gray-800;
+    }
+
+    .stu-lesson-xp {
+        @apply mt-1 text-xs font-medium text-green-500;
+    }
+
+    .stu-current {
+        @apply flex flex-col gap-6 pt-2 lg:flex-row lg:items-center;
+    }
+
+    .stu-current-left {
+        @apply flex flex-1 items-center gap-5;
+    }
+
+    .stu-current-dot {
+        @apply flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white shadow-lg;
+    }
+
+    .stu-current-title {
+        @apply text-sm font-bold text-blue-500;
+    }
+
+    .stu-current-meta {
+        @apply mt-1 text-xs text-gray-500;
+    }
+
+    .stu-current-tag {
+        @apply ml-3 rounded-full bg-blue-50 px-2 py-1 text-[10px] font-medium text-blue-500;
+    }
+
+    .stu-current-card {
+        @apply w-full rounded-2xl border border-blue-200 bg-blue-50 p-5 lg:w-[360px];
+    }
+
+    .stu-current-card-title {
+        @apply text-base font-bold text-gray-800;
+    }
+
+    .stu-current-card-sub {
+        @apply mt-1 text-xs text-gray-500;
+    }
+
+    .stu-current-bar {
+        @apply mt-4 h-2 w-full overflow-hidden rounded-full bg-blue-100;
+    }
+
+    .stu-current-foot {
+        @apply mt-4 flex items-center justify-between text-xs text-gray-500;
+    }
+
+    .stu-current-xp {
+        @apply flex items-center gap-2;
+    }
+
+    .stu-current-btn {
+        @apply mt-4 w-full cursor-pointer rounded-xl bg-blue-500 py-3 text-sm font-semibold text-white transition-colors hover:bg-blue-600;
+    }
+
+    .stu-quiz-row {
+        @apply flex items-center gap-5 pt-4;
+    }
+
+    .stu-quiz-dot {
+        @apply flex h-11 w-11 items-center justify-center rounded-full border-2 border-gray-300 text-gray-400;
+    }
+
+    .stu-quiz-title {
+        @apply text-sm font-semibold text-gray-700;
+    }
+
+    .stu-side-title {
+        @apply mb-4 text-lg font-bold text-gray-800;
+    }
+
+    .stu-side-row {
+        @apply flex items-start gap-4;
+    }
+
+    .stu-side-icon {
+        @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-yellow-50 text-yellow-500;
+    }
+
+    .stu-side-name {
+        @apply text-sm font-bold text-gray-800;
+    }
+
+    .stu-side-desc {
+        @apply mt-1 text-xs text-gray-500;
+    }
+
+    .stu-side-progress {
+        @apply mt-5;
+    }
+
+    .stu-side-progress-head {
+        @apply mb-2 flex justify-between text-xs;
+    }
+
+    .stu-side-bar {
+        @apply h-2 w-full overflow-hidden rounded-full bg-yellow-100;
+    }
+
+    .stu-side-fill-yellow {
+        @apply h-full rounded-full bg-yellow-500;
+    }
+
+    .stu-activity-list {
+        @apply space-y-3;
+    }
+
+    .stu-activity {
+        @apply flex items-center gap-2 rounded-xl px-4 py-3 text-xs font-medium;
+    }
+
+    /* ---- learn history page ------------------------------------------ */
+
+    /* one card per category of activity, newest first inside it */
+    .stu-history-section {
+        @apply mt-3 rounded-2xl border border-gray-100 px-2 pb-1 pt-1;
+    }
+
+    .stu-history-section-head {
+        @apply flex items-center gap-3 border-b border-gray-100 px-2 py-2.5;
+    }
+
+    .stu-history-section-title {
+        @apply text-sm font-bold text-gray-800;
+    }
+
+    .stu-history-section-sub {
+        @apply mt-0.5 truncate text-[11px] text-gray-500;
+    }
+
+    .stu-history-section-count {
+        @apply ml-auto shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-bold text-gray-600;
+    }
+
+    .stu-history-none {
+        @apply px-3 py-4 text-xs text-gray-400;
+    }
+
+    .stu-history-empty {
+        @apply rounded-2xl border border-dashed border-gray-200 px-6 py-10 text-center;
+    }
+
+    .stu-history-empty p {
+        @apply text-sm font-semibold text-gray-700;
+    }
+
+    .stu-history-empty span {
+        @apply mt-1 block text-xs text-gray-500;
+    }
+
+    .stu-history-error {
+        @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700;
+    }
+
+    .stu-history-row {
+        @apply flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors hover:bg-gray-50;
+    }
+
+    .stu-history-icon {
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600;
+    }
+
+    .stu-history-icon-quiz {
+        @apply bg-emerald-50 text-emerald-600;
+    }
+
+    .stu-history-icon-badge {
+        @apply bg-violet-50 text-violet-600;
+    }
+
+    .stu-history-icon-xp {
+        @apply bg-amber-50 text-amber-600;
+    }
+
+    .stu-history-name {
+        @apply truncate text-sm font-semibold text-gray-800;
+    }
+
+    .stu-history-meta {
+        @apply truncate text-xs text-gray-500;
+    }
+
+    .stu-history-xp {
+        @apply shrink-0 rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-semibold text-blue-600;
+    }
+
+    .stu-history-when {
+        @apply shrink-0 text-[11px] text-gray-400;
+    }
+
+    /* the header of the history card: title on the left, refresh on the
+       right. The title keeps its own bottom margin everywhere else, so it
+       is dropped only inside this row. */
+    .stu-history-cell-head {
+        @apply flex items-center justify-between gap-3;
+    }
+
+    .stu-history-cell-head .stu-side-title {
+        @apply mb-0;
+    }
+
+    .stu-history-link {
+        @apply inline-flex shrink-0 cursor-pointer items-center gap-1 text-[11px] font-semibold text-blue-600 hover:underline;
+    }
+
+    /* ---- grades ------------------------------------------------------- */
+
+    /* One subject as a card: the name sits in a pill, a rule runs the full
+       width, and the total grade sits under it. The card is the button, so
+       its hover is the only affordance it needs. */
+    .grd-card {
+        @apply relative flex w-full cursor-pointer flex-col overflow-hidden rounded-[3px] border p-0 text-left transition-all duration-200;
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .grd-card:hover {
+        background: var(--surface);
+        border-color: var(--border-strong);
+        box-shadow: 0 14px 30px -24px rgba(44, 41, 35, 0.65);
+    }
+
+    .grd-card:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .grd-card-top {
+        @apply flex items-center justify-between gap-3 px-5 pb-4 pt-5;
+    }
+
+    .grd-subject-pill {
+        @apply inline-flex max-w-full items-center gap-2 truncate rounded-full border px-3.5 py-1.5 text-[13px] font-semibold;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .grd-card-open {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full border opacity-0 transition-all duration-200;
+        background: transparent;
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-card:hover .grd-card-open,
+    .grd-card:focus-visible .grd-card-open {
+        @apply opacity-100;
+        border-color: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .grd-card-rule {
+        @apply block h-[2px] w-full shrink-0;
+        background: var(--border-strong);
+    }
+
+    .grd-card-body {
+        @apply flex flex-1 flex-col justify-between gap-4 px-5 pb-5 pt-4;
+    }
+
+    .grd-total-label {
+        @apply inline-flex w-fit items-center rounded-full border px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.09em];
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grd-total-value {
+        @apply block text-[2.9rem] leading-none tracking-[-0.03em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums; /* tabular-nums for consistent number alignment */
+    }
+
+    .grd-total-value-empty {
+        @apply text-[1.6rem];
+        color: var(--text-h);
+    }
+
+    /* ---- grade detail ------------------------------------------------- */
+
+    /* the clicked subject: the class list down the left, the chosen
+       subject's terms in the right pane */
+    .grd-detail {
+        @apply flex flex-col overflow-hidden rounded-[3px];
+        width: min(980px, 96vw);
+        max-height: 90vh;
+        max-height: 90dvh;
+        background: var(--surface);
+    }
+
+    .grd-detail-list {
+        @apply flex shrink-0 gap-2 overflow-x-auto border-b p-4;
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .grd-detail-list-label {
+        @apply hidden shrink-0 px-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: var(--text-h);
+    }
+
+    .grd-mini {
+        @apply flex min-w-[150px] shrink-0 cursor-pointer flex-col gap-1 rounded-[2px] border px-4 py-3 text-left transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .grd-mini:hover {
+        border-color: var(--border-strong);
+    }
+
+    .grd-mini-active {
+        border-color: var(--accent);
+        box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .grd-mini-name {
+        @apply truncate text-[13px] font-semibold;
+        color: var(--text);
+    }
+
+    .grd-mini-score {
+        @apply text-[11px] font-medium;
+        color: var(--text-h);
+    }
+
+    .grd-mini-active .grd-mini-score {
+        color: var(--accent-ink);
+    }
+
+    .grd-detail-main {
+        @apply flex min-h-0 min-w-0 flex-1 flex-col;
+    }
+
+    .grd-detail-head {
+        @apply flex items-start justify-between gap-4 px-6 py-5;
+    }
+
+    .grd-detail-sub {
+        @apply mt-2 text-[12px];
+        color: var(--text-h);
+    }
+
+    .grd-detail-nav {
+        @apply flex shrink-0 items-center gap-1;
+    }
+
+    .grd-detail-arrow {
+        @apply flex h-8 w-8 cursor-pointer items-center justify-center rounded-[2px] border transition-colors duration-150;
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grd-detail-arrow:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .grd-detail-arrow:disabled {
+        @apply cursor-not-allowed opacity-40;
+    }
+
+    .grd-detail-rule {
+        @apply h-[3px] w-full shrink-0;
+        background: var(--ink);
+    }
+
+    .grd-detail-body {
+        @apply min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-6;
+    }
+
+    .grd-detail-note {
+        @apply max-w-[220px] text-right text-[12px] leading-5;
+        color: var(--text-soft);
+    }
+
+    /* one term: its label and mark on the head row, then what the mark
+       means under it */
+    .grd-term {
+        @apply rounded-[2px] border px-5 py-4;
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .grd-term-head {
+        @apply flex items-center justify-between gap-3;
+    }
+
+    .grd-term-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.14em];
+        color: var(--text-h);
+    }
+
+    .grd-term-value {
+        @apply text-[1.7rem] leading-none tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums; /* tabular-nums for consistent number alignment */
+    }
+
+    .grd-term-value-empty {
+        color: var(--text-h);
+    }
+
+    .grd-term-desc {
+        @apply mt-2 text-[12px] leading-5;
+        color: var(--text-soft);
+    }
+
+    .grd-term-bar {
+        @apply mt-3 h-[4px] w-full overflow-hidden;
+        background: var(--border);
+    }
+
+    .grd-term-fill {
+        @apply block h-full;
+        background: var(--accent);
+    }
+
+    /* The <form> inside .grd-modal is the flex bridge between the modal and
+       its head/body/foot. Without this rule the form is a plain block that
+       grows past the modal's max-height, so .grd-modal-body's flex-1 has no
+       effect and the modal cannot scroll. min-h-0 lets the form itself
+       shrink below its content size. */
+    .grd-form {
+        @apply flex min-h-0 flex-1 flex-col;
+    }
+
+    @media (min-width: 768px) {
+        .grd-detail-list {
+            @apply w-[250px] flex-col overflow-y-auto border-b-0 border-r;
+        }
+
+        .grd-detail-list-label {
+            @apply block;
+        }
+    }
+
+    /* ---- teacher grading modal & workspace -------------------------------- */
+
+    /* Page wrapper for the grading workspace */
+    .grd-page {
+        @apply space-y-6;
+    }
+
+    /* Kickers, headings, subtitles shared with crm tokens but scoped to grd */
+    .grd-kicker {
+        @apply text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: var(--text-h);
+    }
+
+    .grd-heading {
+        @apply text-[1.5rem] leading-tight font-medium;
+        color: var(--heading);
+        font-family: var(--heading);
+    }
+
+    .grd-subtitle {
+        @apply text-sm leading-5;
+        color: var(--text-soft);
+    }
+
+    .grd-label {
+        @apply block mb-1.5 text-[11px] font-semibold;
+        color: var(--text);
+    }
+
+    .grd-hint {
+        @apply text-[11px] leading-5;
+        color: var(--text-soft);
+    }
+
+    /* Form input */
+    .grd-input {
+        @apply w-full rounded-[2px] border px-3 py-2 text-sm transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .grd-input:focus {
+        @apply outline-none ring-2 ring-offset-0;
+        border-color: var(--accent);
+        ring-color: var(--accent);
+    }
+
+    .grd-input:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    /* Button variants - plain CSS (Tailwind v4 doesn't support @apply for custom classes) */
+    .grd-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.375rem;
+        border-radius: 2px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: color 150ms, background-color 150ms, border-color 150ms;
+    }
+
+    .grd-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .grd-btn-primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .grd-btn-primary:hover:not(:disabled) {
+        filter: brightness(0.95);
+    }
+
+    .grd-btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+    }
+
+    .grd-btn-secondary:hover:not(:disabled) {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+    }
+
+    .grd-btn-ghost {
+        background: transparent;
+        color: var(--text-soft);
+    }
+
+    .grd-btn-ghost:hover:not(:disabled) {
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .grd-btn-dark {
+        background: var(--ink);
+        color: var(--surface);
+    }
+
+    .grd-btn-dark:hover:not(:disabled) {
+        background: var(--ink-strong);
+    }
+
+    .grd-btn-sm {
+        padding: 0.375rem 0.625rem;
+        font-size: 0.75rem;
+    }
+
+    /* Alert / toast variants - plain CSS */
+    .grd-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border-radius: 2px;
+        border: 1px solid;
+        font-size: 0.875rem;
+    }
+
+    .grd-alert-error {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+    }
+
+    .grd-alert-info {
+        background: var(--info-bg);
+        border-color: var(--info-border);
+        color: var(--info-text);
+    }
+
+    /* Empty states */
+    .grd-empty {
+        @apply flex min-h-[200px] flex-col items-center justify-center gap-3 text-center px-6;
+    }
+
+    .grd-empty-icon {
+        @apply text-[var(--text-h)];
+    }
+
+    /* Modal */
+    .grd-modal {
+        @apply flex flex-col;
+        width: min(720px, 92vw);
+        max-height: 90vh;
+        max-height: 90dvh;
+        background: var(--surface);
+    }
+
+    .grd-modal-head {
+        @apply flex items-start justify-between gap-4 shrink-0 px-6 py-5;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .grd-modal-title {
+        @apply text-lg font-medium leading-tight;
+        color: var(--heading);
+        font-family: var(--heading);
+    }
+
+    .grd-modal-subtitle {
+        @apply mt-1 text-sm;
+        color: var(--text-soft);
+    }
+
+    .grd-modal-close {
+        @apply flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border transition-colors duration-150;
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grd-modal-close:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .grd-modal-body {
+        @apply min-h-0 flex-1 overflow-y-auto p-6;
+    }
+
+    .grd-modal-foot {
+        @apply flex items-center justify-end gap-3 shrink-0 border-t p-5;
+        border-color: var(--border);
+    }
+
+    /* Steps */
+    .grd-steps {
+        @apply space-y-6;
+    }
+
+    .grd-block {
+        @apply space-y-3;
+    }
+
+    .grd-block-head {
+        @apply flex items-start gap-3;
+    }
+
+    .grd-step {
+        @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold;
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    /* Term selection grid */
+    .grd-term-grid {
+        @apply flex flex-col gap-4 lg:flex-row lg:items-start;
+    }
+
+    .grd-terms {
+        @apply flex-1 flex flex-col gap-2;
+    }
+
+    .grd-term {
+        @apply relative flex flex-col cursor-pointer rounded-[2px] border p-4 text-left transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .grd-term:hover {
+        border-color: var(--border-strong);
+    }
+
+    .grd-term-active {
+        border-color: var(--accent);
+        box-shadow: inset 3px 0 0 var(--accent);
+    }
+
+    .grd-term-name {
+        @apply text-sm font-semibold;
+        color: var(--text);
+    }
+
+    .grd-term-desc {
+        @apply mt-1 text-[11px];
+        color: var(--text-soft);
+    }
+
+    .grd-mark-label {
+        @apply flex-1 flex flex-col gap-1.5 lg:w-[200px];
+    }
+
+    /* Paper carousel */
+    .grd-paper-stage {
+        @apply relative flex items-center gap-2;
+    }
+
+    .grd-paper-nav {
+        @apply flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border transition-colors duration-150;
+        border-color: var(--border);
+        color: var(--text-soft);
+        background: var(--surface);
+    }
+
+    .grd-paper-nav:hover:not(:disabled) {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .grd-paper-nav:disabled {
+        @apply cursor-not-allowed opacity-40;
+    }
+
+    .grd-paper-frame {
+        @apply relative flex-1 overflow-hidden rounded-[2px] border;
+        border-color: var(--border);
+        background: var(--surface-2);
+    }
+
+    .grd-paper-img {
+        @apply h-auto w-full object-contain;
+    }
+
+    .grd-paper-badge {
+        @apply absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em];
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-paper-badge-saved {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
+    }
+
+    .grd-paper-remove {
+        @apply absolute right-3 bottom-3 z-10 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-paper-remove:hover {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+    }
+
+    .grd-paper-dots {
+        @apply flex justify-center gap-1.5 mt-3;
+    }
+
+    .grd-paper-dot {
+        @apply h-2 w-2 shrink-0 cursor-pointer rounded-full transition-all duration-150;
+        background: var(--border);
+    }
+
+    .grd-paper-dot:hover {
+        background: var(--border-strong);
+    }
+
+    .grd-paper-dot-active {
+        @apply w-5;
+        background: var(--accent);
+    }
+
+    .grd-paper-foot {
+        @apply flex items-center justify-between mt-3;
+    }
+
+    /* Analysis panel */
+    .grd-analysis {
+        @apply space-y-2;
+    }
+
+    .grd-ai-score {
+        @apply text-3xl font-semibold;
+        color: var(--accent);
+        font-family: var(--heading);
+        font-variant-numeric: tabular-nums; /* tabular-nums for consistent number alignment */
+    }
+
+    .grd-chip {
+        @apply inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em];
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-question {
+        @apply flex items-start justify-between gap-3 py-2 text-sm;
+        color: var(--text);
+    }
+
+    /* Workspace student rows */
+    .grd-row {
+        @apply flex items-start gap-4 p-4 transition-all duration-200;
+        border-bottom: 1px solid var(--border);
+        background: var(--surface);
+    }
+
+    .grd-row:last-child {
+        @apply border-b-0;
+    }
+
+    .grd-row:hover {
+        background: var(--surface-2);
+    }
+
+    .grd-avatar {
+        @apply flex h-12 w-12 shrink-0 items-center justify-center rounded-full font-semibold text-base transition-all duration-200;
+        background: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 2px 8px rgba(163, 71, 55, 0.3);
+    }
+
+    .grd-row:hover .grd-avatar {
+        transform: scale(1.05);
+        box-shadow: 0 4px 16px rgba(163, 71, 55, 0.4);
+    }
+
+    .grd-avatar img {
+        @apply h-full w-full rounded-full object-cover;
+    }
+
+    .grd-avatar-placeholder {
+        @apply flex h-full w-full items-center justify-center rounded-full font-semibold;
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .grd-chip-soft {
+        @apply inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-all duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grd-row:hover .grd-chip-soft {
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .grd-score {
+        @apply text-xl font-semibold transition-colors duration-150;
+        color: var(--text);
+        font-family: var(--heading);
+        font-variant-numeric: tabular-nums; /* tabular-nums for consistent number alignment */
+    }
+
+    .grd-row:hover .grd-score {
+        color: var(--accent);
+    }
+
+    /* Enhanced student row name */
+    .grd-student-name {
+        @apply truncate text-sm font-semibold text-[var(--text)] transition-colors duration-150;
+    }
+
+    .grd-row:hover .grd-student-name {
+        color: var(--accent);
+    }
+
+    .grd-student-email {
+        @apply mt-0.5 truncate text-xs text-[var(--text-h)] transition-colors duration-150;
+    }
+
+    .grd-row:hover .grd-student-email {
+        color: var(--text-soft);
+    }
+
+    /* Grade button in student row */
+    .grd-grade-btn {
+        @apply flex-shrink-0 px-4 py-2 text-sm font-semibold rounded-[2px] transition-all duration-200;
+        background: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .grd-grade-btn:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(163, 71, 55, 0.35);
+        filter: brightness(0.95);
+    }
+
+    .grd-grade-btn:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .grd-grade-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* =========================
+       ENHANCED GRADING MODAL STYLES
+    ========================= */
+
+    /* Steps progression */
+    .grd-steps {
+        @apply space-y-5;
+    }
+
+    .grd-block {
+        @apply space-y-3;
+        animation: grd-fade-in 0.3s ease-out;
+    }
+
+    @keyframes grd-fade-in {
+        from {
+            opacity: 0;
+            transform: translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .grd-block-head {
+        @apply flex items-start gap-3;
+    }
+
+    .grd-step {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-bold;
+        background: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 2px 6px rgba(163, 71, 55, 0.3);
+    }
+
+    /* Improved step completion indicator */
+    .grd-step-complete {
+        background: var(--success);
+        color: white;
+    }
+
+    .grd-step-complete::before {
+        content: "✓";
+    }
+
+    /* Enhanced Term selection */
+    .grd-term-grid {
+        @apply flex flex-col gap-4 lg:flex-row lg:items-start;
+    }
+
+    .grd-terms {
+        @apply flex-1 flex flex-col gap-2;
+    }
+
+    .grd-term {
+        @apply relative flex flex-col cursor-pointer rounded-[2px] border p-4 text-left transition-all duration-200;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .grd-term:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(44, 41, 35, 0.06);
+    }
+
+    .grd-term-active {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: inset 3px 0 0 var(--accent), 0 4px 12px rgba(163, 71, 55, 0.15);
+    }
+
+    .grd-term-active .grd-term-name {
+        color: var(--accent);
+    }
+
+    .grd-term-name {
+        @apply text-sm font-semibold transition-colors duration-150;
+        color: var(--text);
+    }
+
+    .grd-term-desc {
+        @apply mt-1 text-[11px] leading-5;
+        color: var(--text-soft);
+    }
+
+    .grd-mark-label {
+        @apply flex-1 flex flex-col gap-1.5 lg:w-[200px];
+    }
+
+    /* Enhanced Paper Carousel */
+    .grd-paper-stage {
+        @apply relative flex items-center gap-3;
+        min-height: 300px;
+    }
+
+    .grd-paper-nav {
+        @apply flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border transition-all duration-200;
+        border-color: var(--border);
+        color: var(--text-soft);
+        background: var(--surface);
+    }
+
+    .grd-paper-nav:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+        transform: scale(1.1);
+    }
+
+    .grd-paper-nav:disabled {
+        @apply cursor-not-allowed opacity-40;
+    }
+
+    .grd-paper-nav:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .grd-paper-frame {
+        @apply relative flex-1 overflow-hidden rounded-[2px] border transition-all duration-200;
+        border-color: var(--border);
+        background: var(--surface-2);
+        box-shadow: inset 0 2px 8px rgba(44, 41, 35, 0.05);
+    }
+
+    .grd-paper-frame:hover {
+        border-color: var(--border-strong);
+        box-shadow: inset 0 2px 8px rgba(44, 41, 35, 0.08), 0 8px 24px rgba(44, 41, 35, 0.08);
+    }
+
+    .grd-paper-img {
+        @apply h-auto w-full object-contain transition-opacity duration-300;
+    }
+
+    .grd-paper-img.loading {
+        opacity: 0.5;
+    }
+
+    .grd-paper-badge {
+        @apply absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-all duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+        box-shadow: 0 2px 8px rgba(44, 41, 35, 0.1);
+    }
+
+    .grd-paper-badge-saved {
+        background: var(--success-soft);
+        border-color: var(--success-border);
+        color: var(--success-text);
+    }
+
+    .grd-paper-badge-new {
+        background: var(--warm-soft);
+        border-color: var(--warm-soft);
+        color: var(--warm);
+    }
+
+    .grd-paper-remove {
+        @apply absolute right-3 bottom-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border transition-all duration-150 opacity-0;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-paper-frame:hover .grd-paper-remove,
+    .grd-paper-remove:focus-visible {
+        opacity: 1;
+    }
+
+    .grd-paper-remove:hover {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+        transform: scale(1.1);
+    }
+
+    .grd-paper-remove:focus-visible {
+        outline: 2px solid var(--danger);
+        outline-offset: 2px;
+    }
+
+    /* Paper dots navigation */
+    .grd-paper-dots {
+        @apply flex justify-center gap-2 mt-4;
+    }
+
+    .grd-paper-dot {
+        @apply h-2.5 w-2.5 shrink-0 cursor-pointer rounded-full transition-all duration-200;
+        background: var(--border);
+    }
+
+    .grd-paper-dot:hover {
+        background: var(--border-strong);
+        transform: scale(1.3);
+    }
+
+    .grd-paper-dot-active {
+        @apply w-6 rounded-full;
+        background: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .grd-paper-dot:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Paper footer */
+    .grd-paper-foot {
+        @apply flex items-center justify-between mt-4 p-3 rounded-[2px];
+        background: var(--surface);
+        border: 1px solid var(--border);
+    }
+
+    /* Read with AI button */
+    .grd-read-ai-btn {
+        @apply flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-[2px] transition-all duration-200;
+        background: var(--ink);
+        color: var(--surface);
+        box-shadow: 0 2px 8px rgba(48, 43, 37, 0.2);
+    }
+
+    .grd-read-ai-btn:hover:not(:disabled) {
+        background: var(--ink-strong);
+        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(48, 43, 37, 0.3);
+    }
+
+    .grd-read-ai-btn:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .grd-read-ai-btn:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    .grd-read-ai-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Attach files button */
+    .grd-attach-btn {
+        @apply flex items-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-[2px] border transition-all duration-200 cursor-pointer;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .grd-attach-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .grd-attach-btn:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    .grd-attach-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Analysis Panel */
+    .grd-analysis {
+        @apply space-y-3 mt-4 p-4 rounded-[2px] border;
+        background: var(--surface-2);
+        border-color: var(--border);
+        animation: grd-slide-down 0.3s ease-out;
+    }
+
+    @keyframes grd-slide-down {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    .grd-ai-score {
+        @apply text-4xl font-semibold;
+        color: var(--accent);
+        font-family: var(--heading);
+        font-variant-numeric: tabular-nums; /* tabular-nums for consistent number alignment */
+        line-height: 1.1;
+    }
+
+    .grd-chip {
+        @apply inline-flex items-center gap-1 rounded-full border px-3 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] transition-all duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-chip-high {
+        background: var(--success-soft);
+        border-color: var(--success-border);
+        color: var(--success-text);
+    }
+
+    .grd-chip-medium {
+        background: var(--warm-soft);
+        border-color: var(--warm-soft);
+        color: var(--warm);
+    }
+
+    .grd-chip-low {
+        background: var(--danger-soft);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+    }
+
+    .grd-use-score-btn {
+        @apply flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold rounded-[2px] border transition-all duration-200;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .grd-use-score-btn:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+    }
+
+    .grd-use-score-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Question breakdown */
+    .grd-question {
+        @apply flex items-start justify-between gap-3 py-3 px-3 rounded-[2px] text-sm transition-all duration-150;
+        background: var(--surface);
+        border: 1px solid var(--border);
+    }
+
+    .grd-question:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+    }
+
+    .grd-question-number {
+        @apply shrink-0 font-semibold text-[var(--text)] min-w-[3rem];
+    }
+
+    .grd-question-content {
+        @apply flex-1 min-w-0;
+    }
+
+    .grd-question-prompt {
+        @apply text-[var(--text)] leading-snug;
+    }
+
+    .grd-question-feedback {
+        @apply mt-1 text-[11px] leading-5 text-[var(--text-h)];
+    }
+
+    .grd-question-score {
+        @apply shrink-0 font-semibold text-[var(--text)];
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* Enhanced Modal */
+    .grd-modal {
+        @apply flex flex-col;
+        width: min(760px, 94vw);
+        max-height: 92vh;
+        max-height: 92dvh;
+        background: var(--surface);
+        border-radius: 4px;
+        box-shadow: 0 24px 48px rgba(44, 41, 35, 0.15), 0 0 0 1px var(--border);
+        animation: grd-modal-enter 0.25s ease-out;
+    }
+
+    @keyframes grd-modal-enter {
+        from {
+            opacity: 0;
+            transform: scale(0.96) translateY(8px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+
+    .grd-overlay {
+        @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+        background: rgba(44, 41, 35, 0.5);
+        backdrop-filter: blur(4px);
+        animation: grd-overlay-enter 0.2s ease-out;
+    }
+
+    @keyframes grd-overlay-enter {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+
+    .grd-modal-head {
+        @apply flex items-start justify-between gap-4 shrink-0 px-6 py-5;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .grd-modal-title {
+        @apply text-xl font-medium leading-tight;
+        color: var(--heading);
+        font-family: var(--heading);
+    }
+
+    .grd-modal-subtitle {
+        @apply mt-1 text-sm;
+        color: var(--text-soft);
+    }
+
+    .grd-modal-close {
+        @apply flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-[2px] border transition-all duration-150;
+        border-color: var(--border);
+        color: var(--text-soft);
+        background: var(--surface);
+    }
+
+    .grd-modal-close:hover {
+        border-color: var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text);
+        transform: scale(1.05);
+    }
+
+    .grd-modal-close:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    .grd-modal-body {
+        @apply min-h-0 flex-1 overflow-y-auto p-6;
+    }
+
+    .grd-modal-foot {
+        @apply flex items-center justify-end gap-3 shrink-0 border-t px-6 py-5;
+        border-color: var(--border);
+    }
+
+    /* Form inputs */
+    .grd-input {
+        @apply w-full rounded-[2px] border px-3 py-2.5 text-sm transition-all duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        color: var(--text);
+    }
+
+    .grd-input:focus {
+        @apply outline-none ring-2 ring-offset-0;
+        border-color: var(--accent);
+        ring-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .grd-input:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
+    .grd-input::placeholder {
+        color: var(--text-h);
+    }
+
+    /* Select styling */
+    select.grd-input {
+        appearance: none;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238f8678' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 12px center;
+        padding-right: 40px;
+    }
+
+    /* Button variants */
+    .grd-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        border-radius: 2px;
+        padding: 0.625rem 1rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        transition: all 150ms ease;
+        white-space: nowrap;
+    }
+
+    .grd-btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.5;
+    }
+
+    .grd-btn-primary {
+        background: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 2px 8px rgba(163, 71, 55, 0.3);
+    }
+
+    .grd-btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 4px 16px rgba(163, 71, 55, 0.4);
+        filter: brightness(0.95);
+    }
+
+    .grd-btn-primary:active:not(:disabled) {
+        transform: translateY(0);
+    }
+
+    .grd-btn-secondary {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+    }
+
+    .grd-btn-secondary:hover:not(:disabled) {
+        background: var(--surface-2);
+        border-color: var(--border-strong);
+        transform: translateY(-1px);
+    }
+
+    .grd-btn-ghost {
+        background: transparent;
+        color: var(--text-soft);
+    }
+
+    .grd-btn-ghost:hover:not(:disabled) {
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .grd-btn-dark {
+        background: var(--ink);
+        color: var(--surface);
+    }
+
+    .grd-btn-dark:hover:not(:disabled) {
+        background: var(--ink-strong);
+        transform: translateY(-1px);
+    }
+
+    .grd-btn-sm {
+        padding: 0.375rem 0.75rem;
+        font-size: 0.75rem;
+    }
+
+    .grd-btn:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+    }
+
+    /* Alert / toast variants */
+    .grd-alert {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        padding: 0.875rem 1rem;
+        border-radius: 2px;
+        border: 1px solid;
+        font-size: 0.875rem;
+        animation: grd-slide-down 0.3s ease-out;
+    }
+
+    .grd-alert-error {
+        background: var(--danger-bg);
+        border-color: var(--danger-border);
+        color: var(--danger-text);
+    }
+
+    .grd-alert-info {
+        background: var(--info-bg);
+        border-color: var(--info-border);
+        color: var(--info-text);
+    }
+
+    .grd-alert-success {
+        background: var(--success-bg);
+        border-color: var(--success-border);
+        color: var(--success-text);
+    }
+
+    /* Empty states */
+    .grd-empty {
+        @apply flex min-h-[200px] flex-col items-center justify-center gap-3 text-center px-6;
+    }
+
+    .grd-empty-icon {
+        @apply text-[var(--text-h)] mb-2;
+    }
+
+    .grd-empty-title {
+        @apply text-sm font-semibold text-[var(--text)];
+    }
+
+    .grd-empty-desc {
+        @apply text-sm text-[var(--text-soft)] max-w-xs;
+    }
+
+    /* Card styling for workspace */
+    .grd-card {
+        @apply rounded-[2px] border p-5 transition-all duration-200;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .grd-card:hover {
+        border-color: var(--border-strong);
+        box-shadow: 0 12px 32px rgba(44, 41, 35, 0.08);
+    }
+
+    /* Loading states */
+    .grd-loading {
+        @apply flex items-center justify-center gap-2 p-4;
+    }
+
+    .grd-loading-spinner {
+        @apply h-6 w-6 animate-spin;
+        color: var(--accent);
+    }
+
+    .grd-loading-text {
+        @apply text-sm text-[var(--text-soft)];
+    }
+
+    /* Skeleton loader for paper */
+    .grd-skeleton {
+        @apply animate-pulse;
+        background: linear-gradient(90deg, var(--surface-2) 25%, var(--border) 50%, var(--surface-2) 75%);
+        background-size: 200% 100%;
+        animation: grd-shimmer 1.5s infinite;
+    }
+
+    @keyframes grd-shimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+    }
+
+    /* Page counter */
+    .grd-page-counter {
+        @apply text-sm font-medium text-[var(--text)];
+    }
+
+    .grd-page-info {
+        @apply text-xs text-[var(--text-soft)];
+    }
+
+    /* Progress indicator for steps */
+    .grd-progress {
+        @apply flex items-center gap-2 mb-6;
+    }
+
+    .grd-progress-step {
+        @apply flex flex-col items-center gap-1.5 flex-1 relative;
+    }
+
+    .grd-progress-step:not(:last-child)::after {
+        content: "";
+        @apply absolute top-3 left-1/2 w-full h-[2px] -translate-x-1/2;
+        background: var(--border);
+        z-index: 0;
+    }
+
+    .grd-progress-step-active:not(:last-child)::after {
+        background: var(--accent);
+    }
+
+    .grd-progress-step-complete:not(:last-child)::after {
+        background: var(--success);
+    }
+
+    .grd-progress-circle {
+        @apply relative flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold z-10 transition-all duration-200;
+        background: var(--surface);
+        border: 2px solid var(--border);
+        color: var(--text-h);
+    }
+
+    .grd-progress-step-active .grd-progress-circle {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    .grd-progress-step-complete .grd-progress-circle {
+        background: var(--success);
+        border-color: var(--success);
+        color: white;
+    }
+
+    .grd-progress-label {
+        @apply text-[10px] font-medium text-center text-[var(--text-soft)] transition-colors duration-150;
+    }
+
+    .grd-progress-step-active .grd-progress-label {
+        color: var(--accent);
+        font-weight: 600;
+    }
+
+    .grd-progress-step-complete .grd-progress-label {
+        color: var(--success);
+    }
+
+    /* Responsive adjustments */
+    @media (max-width: 640px) {
+        .grd-paper-stage {
+            min-height: 240px;
+            gap: 1rem;
+        }
+
+        .grd-paper-nav {
+            @apply h-10 w-10;
+        }
+
+        .grd-modal {
+            @apply flex flex-col;
+            width: 100%;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border-radius: 0;
+        }
+
+        .grd-overlay {
+            @apply p-0;
+            align-items: flex-end;
+        }
+
+        .grd-paper-foot {
+            @apply flex-col gap-3 items-stretch;
+        }
+
+        .grd-read-ai-btn,
+        .grd-attach-btn {
+            @apply w-full justify-center;
+        }
+    }
+
+}

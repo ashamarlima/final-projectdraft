@@ -1,0 +1,1091 @@
+/* Lesson materials.
+ *
+ * The lesson viewer and the unit PDF list live inside the student shell,
+ * so they reuse the shared `stu-*` scaffold (page, cards, buttons) and
+ * only the viewer/PDF pieces are named here.
+ *
+ * The reader is a light workspace: soft blue paper, floating white pages,
+ * a compact AI index on the right, and a question assistant that behaves
+ * like a desktop panel (move, resize, maximise) rather than a small tooltip.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- admin / teacher lesson library ------------------------------ */
+
+    .mat-admin-library-page {
+        @apply space-y-8;
+    }
+
+    .mat-admin-subjects {
+        @apply flex flex-wrap gap-2 rounded-[3px] border-[var(--border)] bg-[var(--surface)] p-2;
+    }
+
+    .mat-admin-subject {
+        @apply min-w-40 flex-1 cursor-pointer rounded-[2px] px-4 py-3 text-sm font-semibold transition-all duration-200 focus-visible:focus-ring;
+    }
+
+    .mat-admin-subject-active {
+        @apply bg-[var(--accent)] text-white;
+    }
+
+    .mat-admin-subject-idle {
+        @apply bg-[var(--surface-2)] text-[var(--text-soft)]  hover:bg-[var(--surface)] hover:text-[var(--accent-ink)] ;
+    }
+
+    .mat-admin-teacher-note {
+        @apply flex items-start gap-3 rounded-[3px] border-[#d6bcb5] bg-[var(--surface)] p-5 text-left ;
+    }
+
+    .mat-admin-teacher-icon {
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] bg-[var(--warm-soft)] text-[var(--warm)];
+    }
+
+    .mat-admin-library-head {
+        @apply border-[var(--border)];
+    }
+
+    .mat-admin-feedback {
+        @apply border-b border-[var(--border)] px-6 py-3 text-sm;
+    }
+
+    .mat-admin-feedback-success {
+        @apply bg-[var(--moss-soft)] text-[var(--moss)];
+    }
+
+    .mat-admin-feedback-error {
+        @apply bg-[var(--danger-soft)] text-[var(--danger)];
+    }
+
+    .mat-admin-library-empty {
+        @apply px-6 py-16 text-center text-[var(--text-h)];
+    }
+
+    .mat-admin-lesson-list {
+        @apply space-y-6 p-4 sm:p-6;
+    }
+
+    .mat-admin-filter-bar {
+        @apply flex flex-wrap items-center gap-2.5;
+    }
+
+    /* ---- subject coverage ------------------------------------------- */
+
+    .mat-coverage-card {
+        @apply rounded-[3px] bg-[var(--surface)] p-5;
+    }
+
+    .mat-coverage-grid {
+        @apply mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4;
+    }
+
+    .mat-coverage-tile {
+        @apply cursor-pointer rounded-[3px] border px-4 py-3 text-left  transition-all duration-200   focus-visible:focus-ring;
+    }
+
+    .mat-coverage-tile-active {
+        @apply border-transparent bg-[var(--accent)] text-white;
+    }
+
+    .mat-coverage-tile-empty {
+        @apply border-[#e2c9a9] bg-[var(--warm-soft)] text-[var(--warm)] hover:bg-[var(--warm-soft)];
+    }
+
+    .mat-coverage-tile-idle {
+        @apply border-[var(--border)] bg-[var(--surface)] text-[var(--text-soft)] hover:border-[var(--accent)];
+    }
+
+    .mat-coverage-label {
+        @apply block text-[10px] font-bold uppercase tracking-[0.12em] opacity-80;
+    }
+
+    .mat-coverage-value {
+        @apply mt-1 block text-2xl font-bold;
+    }
+
+    .mat-coverage-meta {
+        @apply block text-[10px] opacity-70;
+    }
+
+    /* ---- admin upload ------------------------------------------------ */
+
+    .mat-upload-card {
+        @apply overflow-hidden;
+    }
+
+    .mat-upload-icon {
+        @apply flex h-11 w-11 items-center justify-center rounded-[2px] bg-[var(--accent)] text-white;
+    }
+
+    .mat-upload-file {
+        @apply w-full cursor-pointer rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--text-h)]  outline-none transition-all duration-200 hover:border-[var(--accent)] focus:border-[var(--accent)];
+    }
+
+    .mat-upload-file::file-selector-button {
+        margin-right: 0.75rem;
+        border: 0;
+        border-radius: 0.5rem;
+        padding: 0.35rem 0.75rem;
+        background: var(--accent-soft);
+        color: var(--accent-ink);
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 200ms ease;
+    }
+
+    .mat-upload-file:hover::file-selector-button {
+        background: var(--accent-soft);
+    }
+
+    /* ---- lesson groups in the staff library ------------------------- */
+
+    .mat-lesson-group {
+        @apply overflow-hidden rounded-[3px] border border-[var(--border)] bg-[var(--surface)] ;
+    }
+
+    .mat-lesson-group-head {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3;
+    }
+
+    .mat-lesson-group-icon {
+        @apply flex h-9 w-9 items-center justify-center rounded-[2px] bg-[var(--accent)] text-white ;
+    }
+
+    .mat-lesson-group-title {
+        @apply text-sm font-bold text-[var(--text)];
+    }
+
+    .mat-lesson-group-meta {
+        @apply text-[11px] text-[var(--text-h)];
+    }
+
+    .mat-lesson-table {
+        @apply w-full min-w-[720px] border-collapse text-left;
+    }
+
+    .mat-lesson-title {
+        @apply font-semibold text-[var(--text)];
+    }
+
+    /* ---- AI sections manager ---------------------------------------- */
+
+    .mat-sections-modal {
+        @apply max-w-4xl;
+    }
+
+    .mat-sections-head {
+        @apply items-center;
+    }
+
+    .mat-sections-head-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] bg-[var(--accent)] text-white;
+    }
+
+    .mat-sections-kicker {
+        @apply text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)];
+    }
+
+    .mat-sections-body {
+        @apply space-y-4 p-6 text-left;
+    }
+
+    .mat-sections-toolbar {
+        @apply flex flex-wrap items-center justify-between gap-3 rounded-[3px] border border-[var(--border)] bg-[var(--surface-2)] px-4 py-3;
+    }
+
+    .mat-sections-count {
+        @apply inline-flex items-center rounded-full bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-h)];
+    }
+
+    .mat-sections-list {
+        @apply max-h-[52vh] space-y-2 overflow-y-auto rounded-[3px] border border-[var(--border)] bg-[var(--surface-2)] p-2;
+    }
+
+    .mat-sections-row {
+        @apply flex items-start gap-3 rounded-[2px] border border-transparent bg-[var(--surface)] px-3 py-3 transition-all duration-200 hover:border-[var(--border-strong)] ;
+    }
+
+    .mat-sections-row-selected {
+        @apply border-[#d6bcb5] bg-[var(--accent-soft)];
+    }
+
+    .mat-sections-row input[type="checkbox"] {
+        accent-color: var(--accent-ink);
+    }
+
+    .mat-sections-kind {
+        @apply rounded-full px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em];
+    }
+
+    .mat-sections-kind-question {
+        @apply bg-[var(--warm-soft)] text-[var(--warm)];
+    }
+
+    .mat-sections-kind-section {
+        @apply bg-[var(--accent-soft)] text-[var(--accent-ink)];
+    }
+
+    .mat-sections-page {
+        @apply rounded-full bg-[var(--surface-2)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-h)];
+    }
+
+    .mat-sections-title {
+        @apply mt-1 break-words text-sm font-semibold text-[var(--text)];
+    }
+
+    .mat-sections-text {
+        @apply mt-1 line-clamp-2 text-xs leading-5 text-[var(--text-h)];
+    }
+
+    .mat-sections-note {
+        @apply flex items-center gap-2 rounded-[2px] border border-[#d6bcb5] bg-[var(--accent-soft)] px-4 py-3 text-sm text-[var(--accent-ink)];
+    }
+
+    .mat-sections-empty {
+        @apply p-8 text-center text-sm text-[var(--text-h)];
+    }
+
+    .mat-sections-footer {
+        @apply flex justify-end pt-1;
+    }
+
+    /* ---- unit PDF list ----------------------------------------------- */
+
+    .mat-unit-lessons {
+        @apply space-y-4;
+    }
+
+    .mat-lesson-label {
+        @apply text-xs font-semibold text-[var(--text-soft)];
+    }
+
+    .mat-pdf-list {
+        @apply mt-1.5 space-y-1.5;
+    }
+
+    .mat-pdf-btn {
+        @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left  transition-all duration-200  hover:border-[var(--accent)] ;
+    }
+
+    .mat-pdf-icon {
+        @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-[2px] bg-[var(--danger-soft)] text-[var(--danger)];
+    }
+
+    .mat-pdf-body {
+        @apply min-w-0;
+    }
+
+    .mat-pdf-tag {
+        @apply block text-[10px] font-medium uppercase tracking-[0.12em] text-[var(--text-h)];
+    }
+
+    /*the origin of a lesson PDF, printed beside its number*/
+    .mat-pdf-tag-course {
+        @apply ml-2 inline-block rounded-[2px] border px-1 py-[1px] text-[9px] tracking-[0.1em];
+        background: var(--accent-soft);
+        border-color: #d6bcb5;
+        color: var(--accent-ink);
+    }
+
+    .mat-pdf-title {
+        @apply block truncate text-xs font-semibold text-[var(--text)];
+    }
+
+    .mat-pdf-size {
+        @apply block text-[10px] text-[var(--text-h)];
+    }
+
+    .mat-pdf-ai {
+        @apply ml-auto shrink-0 rounded-full bg-[var(--accent-soft)] px-2 py-1 text-[10px] font-bold text-[var(--accent-ink)];
+    }
+
+    /* the red document tile used by the lesson header */
+    .mat-lesson-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-[var(--danger-soft)] text-[var(--danger)];
+    }
+
+    /* ---- inline lesson viewer ---------------------------------------- */
+
+    .mat-viewer-card {
+        @apply relative overflow-hidden rounded-[3px] border border-[var(--border)] bg-[var(--surface)] ;
+    }
+
+    .mat-viewer-head {
+        @apply flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3.5 sm:px-5;
+    }
+
+    .mat-viewer-heading {
+        @apply flex min-w-0 items-center gap-3;
+    }
+
+    .mat-viewer-icon {
+        @apply flex h-9 w-9 shrink-0 items-center justify-center rounded-[2px] bg-[var(--accent)] text-white ;
+    }
+
+    .mat-viewer-kicker {
+        @apply flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)];
+    }
+
+    .mat-viewer-label {
+        @apply mt-0.5 text-sm font-bold text-[var(--text)];
+    }
+
+    .mat-viewer-actions {
+        @apply flex flex-wrap items-center gap-2;
+    }
+
+    .mat-viewer-hint {
+        @apply hidden items-center rounded-full border border-[#d6bcb5] bg-[var(--accent-soft)] px-3 py-1.5 text-[11px] font-semibold text-[var(--accent-ink)] md:inline-flex;
+    }
+
+    .mat-btn-tab {
+        @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] px-3 py-2 text-xs font-semibold transition-all duration-200 focus-visible:focus-ring;
+    }
+
+    .mat-btn-tab-blue {
+        @apply bg-[var(--accent-ink)] text-white   hover:bg-[var(--accent-strong)] ;
+    }
+
+    .mat-btn-tab-gray {
+        @apply cursor-pointer border border-[var(--border)] bg-[var(--surface)] text-[var(--text-soft)]   hover:border-[var(--accent)] hover:text-[var(--accent-ink)] ;
+    }
+
+    .mat-viewer-body {
+        @apply h-[72vh] min-h-[480px] bg-[var(--bg)];
+    }
+
+    .mat-frame {
+        @apply h-full w-full border-0;
+    }
+
+    .mat-state {
+        @apply flex h-full flex-col items-center justify-center gap-3 text-sm text-[var(--text-h)];
+    }
+
+    .mat-state-icon {
+        @apply animate-spin text-[var(--accent-ink)];
+    }
+
+    .mat-error {
+        @apply flex h-full items-center justify-center px-6 text-center;
+    }
+
+    .mat-error-text {
+        @apply text-sm text-[var(--danger)];
+    }
+
+    .mat-warn {
+        @apply rounded-[3px] border border-[#e2c9a9] bg-[var(--surface)] p-6 ;
+    }
+
+    .mat-warn-text {
+        @apply text-sm text-[var(--warm)];
+    }
+
+    .mat-link {
+        @apply cursor-pointer font-semibold underline;
+    }
+
+    /* ---- full-screen PDF sheet --------------------------------------- */
+
+    .mat-overlay {
+        @apply fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3  sm:p-6;
+        animation: mat-fade-in 180ms ease-out both;
+    }
+
+    .mat-sheet {
+        @apply flex h-[94vh] w-full max-w-[1500px] flex-col overflow-hidden rounded-[3px] border border-white/20 bg-[var(--surface)] ;
+        animation: mat-sheet-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .mat-sheet-head {
+        @apply flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--surface-2)] px-5 py-4;
+    }
+
+    .mat-sheet-kicker {
+        @apply text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--accent)];
+    }
+
+    .mat-sheet-title {
+        @apply mt-0.5 truncate text-base font-bold text-[var(--text)];
+    }
+
+    .mat-sheet-meta {
+        @apply mt-1 text-xs text-[var(--text-h)];
+    }
+
+    .mat-sheet-actions {
+        @apply flex shrink-0 items-center gap-2;
+    }
+
+    .mat-newtab {
+        @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--text-soft)]  transition-all duration-200  hover:border-[var(--accent)] hover:text-[var(--accent-ink)] ;
+    }
+
+    .mat-close {
+        @apply cursor-pointer rounded-full p-1.5 text-[var(--text-h)] transition-all duration-200 hover:rotate-90 hover:bg-[var(--danger-soft)] hover:text-[var(--danger)];
+    }
+
+    .mat-sheet-body {
+        @apply min-h-0 flex-1 bg-[var(--bg)];
+    }
+
+    /* ---- lesson reader with clickable questions ---------------------- */
+
+    .mat-reader {
+        @apply grid h-full min-h-0 grid-cols-[minmax(0,1fr)_300px] bg-[var(--bg)];
+    }
+
+    .mat-reader-main {
+        @apply relative min-h-0 overflow-y-auto px-4 py-5 sm:px-6 sm:py-7;
+        background: var(--bg);
+    }
+
+    .mat-reader-doc {
+        @apply mx-auto flex w-full max-w-3xl flex-col gap-6 pb-6 sm:gap-7;
+    }
+
+    .mat-reader-state {
+        @apply flex h-full min-h-[420px] items-center justify-center p-6;
+    }
+
+    .mat-reader-state-card {
+        @apply flex w-full max-w-sm flex-col items-center rounded-[3px] border border-[var(--border)] bg-[var(--surface)] px-8 py-9 text-center;
+    }
+
+    .mat-reader-state-icon {
+        @apply mb-4 flex h-12 w-12 items-center justify-center rounded-[3px] bg-[var(--accent)] text-white;
+    }
+
+    .mat-reader-state-icon-error {
+        @apply from-rose-500 to-red-500 shadow-red-900/15;
+    }
+
+    .mat-reader-state-title {
+        @apply text-sm font-bold text-[var(--text)];
+    }
+
+    .mat-reader-state-sub {
+        @apply mt-1.5 max-w-xs text-xs leading-5 text-[var(--text-h)];
+    }
+
+    .mat-reader-retry {
+        @apply mt-5 inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] bg-[var(--accent-ink)] px-4 py-2 text-xs font-semibold text-white  transition-all duration-200  hover:bg-[var(--accent-strong)] ;
+    }
+
+    .mat-pdf-page {
+        @apply relative w-full overflow-hidden rounded-[3px] border border-white bg-[var(--surface)];
+        animation: mat-page-in 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .mat-pdf-canvas {
+        @apply block h-auto w-full;
+    }
+
+    .mat-pdf-page-num {
+        @apply absolute right-2.5 top-2.5 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white;
+    }
+
+    .mat-pdf-page-error {
+        @apply absolute inset-x-4 top-1/2 -translate-y-1/2 rounded-[2px] bg-[var(--danger-soft)] p-3 text-center text-xs text-[var(--danger)] ;
+    }
+
+    .mat-pdf-hotspot {
+        @apply absolute cursor-pointer rounded-[2px] border border-[#d6bcb5] transition-all duration-200 focus-visible:border-[var(--accent)] focus-visible:outline-none;
+        background: var(--accent-soft);
+    }
+
+    .mat-pdf-hotspot:hover,
+    .mat-pdf-hotspot:focus-visible {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+        box-shadow: none;
+    }
+
+    .mat-pdf-hotspot-dot {
+        @apply pointer-events-none absolute -left-3 -top-3 flex h-6 w-6 items-center justify-center rounded-full bg-[var(--accent)] text-white ;
+        opacity: 0.78;
+        transform: scale(0.9);
+        transition:
+            opacity 180ms ease,
+            transform 180ms ease;
+    }
+
+    .mat-pdf-hotspot:hover .mat-pdf-hotspot-dot,
+    .mat-pdf-hotspot:focus-visible .mat-pdf-hotspot-dot {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .mat-reader-rail {
+        @apply flex min-h-0 flex-col overflow-y-auto border-l border-[var(--border)] bg-[var(--surface)];
+        box-shadow: none;
+    }
+
+    .mat-rail-head {
+        @apply shrink-0 border-b border-[var(--border)] bg-[var(--accent)] px-4 py-4;
+    }
+
+    .mat-rail-head-top {
+        @apply flex items-center justify-between gap-2;
+    }
+
+    .mat-rail-eyebrow {
+        @apply flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--accent)];
+    }
+
+    .mat-rail-count {
+        @apply flex h-7 min-w-7 items-center justify-center rounded-full bg-[var(--accent)] px-2 text-[11px] font-bold text-white ;
+    }
+
+    .mat-rail-title {
+        @apply mt-2 text-sm font-bold text-[var(--text)];
+    }
+
+    .mat-rail-sub {
+        @apply mt-1 text-[11px] leading-5 text-[var(--text-h)];
+    }
+
+    .mat-rail-note {
+        @apply m-3 flex items-start gap-2 rounded-[2px] border border-[#d6bcb5] bg-[var(--accent-soft)] px-3 py-2.5 text-[11px] leading-5 text-[var(--accent-ink)];
+    }
+
+    .mat-rail-note-warn {
+        @apply border-[#e2c9a9] bg-[var(--warm-soft)] text-[var(--warm)];
+    }
+
+    .mat-rail-link {
+        @apply cursor-pointer font-semibold underline;
+    }
+
+    .mat-rail-list {
+        @apply flex flex-col gap-1 p-2.5;
+    }
+
+    .mat-rail-heading {
+        @apply flex w-full cursor-pointer items-center gap-2.5 rounded-[2px] border border-transparent px-2.5 py-2 text-left text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-h)] transition-all duration-200 hover:bg-[var(--surface)] hover:text-[var(--text-soft)] ;
+    }
+
+    .mat-rail-question {
+        @apply flex w-full cursor-pointer items-start gap-2.5 rounded-[2px] border border-transparent px-2.5 py-2.5 text-left text-xs text-[var(--text-soft)] transition-all duration-200  hover:border-[var(--border)] hover:bg-[var(--surface)] ;
+    }
+
+    .mat-rail-icon {
+        @apply mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-[var(--surface-2)] text-[var(--text-h)] transition-all duration-200;
+    }
+
+    .mat-rail-question-active {
+        @apply border-[#d6bcb5]/80 bg-[var(--accent)] text-white ;
+    }
+
+    .mat-rail-question-active .mat-rail-icon {
+        @apply bg-[var(--accent)] text-white ;
+    }
+
+    .mat-rail-question-title {
+        @apply block font-semibold leading-snug;
+    }
+
+    .mat-rail-question-page {
+        @apply mt-1 inline-flex rounded-full bg-[var(--surface-2)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--text-h)];
+    }
+
+    .mat-rail-question-active .mat-rail-question-page {
+        @apply bg-[var(--accent-soft)]/70 text-[var(--accent)];
+    }
+
+    .mat-rail-empty {
+        @apply px-4 pb-4 text-[11px] leading-5 text-[var(--text-h)];
+    }
+
+    .mat-rail-hint {
+        @apply px-4 pb-4 text-[10px] leading-5 text-[var(--text-h)];
+    }
+
+    /* ---- anchored question assistant --------------------------------- */
+
+    .mat-pop-backdrop {
+        @apply fixed inset-0 z-[60];
+        background: rgba(31, 27, 22, 0.62);
+        animation: mat-fade-in 180ms ease-out both;
+    }
+
+    .mat-pop {
+        @apply fixed z-[61] flex flex-col overflow-hidden rounded-[3px] border border-[var(--border)] bg-[var(--surface)];
+        animation: mat-pop-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    .mat-pop-mobile {
+        @apply inset-x-3 bottom-3 top-auto w-auto rounded-[3px];
+        height: min(86vh, 760px);
+        animation-name: mat-sheet-up;
+    }
+
+    .mat-pop-maximized {
+        box-shadow: none;
+    }
+
+    .mat-pop-maximized .mat-pop-head,
+    .mat-pop-maximized .mat-pop-head:active {
+        cursor: default;
+    }
+
+    .mat-pop-maximized .mat-pop-grab,
+    .mat-pop-maximized .mat-pop-resize {
+        display: none;
+    }
+
+    .mat-pop-interacting {
+        user-select: none;
+    }
+
+    .mat-pop-glow {
+        display: none;
+    }
+
+    .mat-pop-grab {
+        @apply pointer-events-none absolute left-1/2 top-1.5 z-10 -translate-x-1/2 text-[var(--text-h)];
+    }
+
+    .mat-pop-head {
+        @apply relative flex shrink-0 items-start justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 pb-3.5 pt-6 sm:px-5;
+        cursor: grab;
+        touch-action: none;
+    }
+
+    .mat-pop-head:active {
+        cursor: grabbing;
+    }
+
+    .mat-pop-identity {
+        @apply flex min-w-0 items-start gap-3;
+    }
+
+    .mat-pop-avatar {
+        @apply relative flex h-11 w-11 shrink-0 items-center justify-center rounded-[3px] bg-[var(--accent)] text-white;
+    }
+
+    .mat-pop-avatar-ping {
+        @apply absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-white bg-[var(--moss)];
+    }
+
+    .mat-pop-meta {
+        @apply flex flex-wrap items-center gap-1.5;
+    }
+
+    .mat-pop-kind {
+        @apply rounded-full bg-[var(--accent)] px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.12em] text-white;
+    }
+
+    .mat-pop-page {
+        @apply rounded-full bg-[var(--surface)] px-2 py-0.5 text-[9px] font-semibold text-[var(--text-h)];
+    }
+
+    .mat-pop-title {
+        @apply mt-1 text-sm font-bold leading-snug text-[var(--text)];
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+    }
+
+    .mat-pop-sub {
+        @apply mt-1 flex items-center gap-1 text-[10px] font-medium text-[var(--text-h)];
+    }
+
+    .mat-pop-controls {
+        @apply relative z-10 flex shrink-0 items-center gap-1;
+    }
+
+    .mat-pop-icon-btn {
+        @apply flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[var(--text-h)] transition-all duration-200 hover:bg-[var(--surface)] hover:text-[var(--accent-ink)]  focus-visible:focus-ring;
+    }
+
+    .mat-pop-close {
+        @apply hover:bg-[var(--danger-soft)] hover:text-[var(--danger)];
+    }
+
+    .mat-pop-source {
+        @apply shrink-0 border-b border-[var(--border)] bg-[var(--surface-2)] px-4 py-3 sm:px-5;
+    }
+
+    .mat-pop-source-label {
+        @apply text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-h)];
+    }
+
+    .mat-pop-source p:not(.mat-pop-source-label) {
+        @apply mt-1.5 max-h-48 overflow-y-auto text-[13px] leading-6 text-[var(--text-soft)];
+    }
+
+    .mat-pop-choices {
+        @apply shrink-0 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5;
+    }
+
+    .mat-pop-choices-head {
+        @apply flex items-center justify-between gap-3;
+    }
+
+    .mat-pop-choices-title {
+        @apply flex items-center gap-1.5 text-xs font-bold text-[var(--text)];
+    }
+
+    .mat-pop-choices-hint {
+        @apply text-[10px] font-medium text-[var(--text-h)];
+    }
+
+    .mat-pop-choice-grid {
+        @apply mt-2 grid grid-cols-2 gap-2 overflow-y-auto;
+        max-height: 220px;
+    }
+
+    .mat-pop-choice {
+        @apply flex min-w-0 cursor-pointer items-start gap-2.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left text-[13px] leading-5 text-[var(--text-soft)]  transition-all duration-200  hover:border-[var(--accent)] hover:text-[var(--text)]  focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-60;
+    }
+
+    .mat-pop-choice-selected {
+        @apply border-[var(--accent)] bg-[var(--accent)] text-white;
+    }
+
+    .mat-pop-choice-letter {
+        @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-[2px] bg-[var(--surface-2)] text-[11px] font-bold text-[var(--text-h)] transition-all duration-200;
+    }
+
+    .mat-pop-choice-selected .mat-pop-choice-letter {
+        @apply bg-[var(--accent)] text-white ;
+    }
+
+    .mat-pop-choice-text {
+        @apply min-w-0 flex-1 break-words;
+    }
+
+    .mat-pop-choice-check {
+        @apply mt-0.5 shrink-0 text-[var(--accent-ink)];
+        opacity: 0;
+        transform: scale(0.7);
+        transition:
+            opacity 160ms ease,
+            transform 160ms ease;
+    }
+
+    .mat-pop-choice-selected .mat-pop-choice-check {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .mat-pop-choice-submit {
+        @apply mt-2.5 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-[2px] bg-[var(--accent)] px-3 py-2.5 text-xs font-semibold text-white  transition-all duration-200   disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0;
+    }
+
+    .mat-pop-log {
+        @apply min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-5 sm:px-5;
+        background: var(--bg);
+    }
+
+    .mat-pop-empty {
+        @apply flex h-full min-h-[230px] flex-col items-center justify-center px-2 py-6 text-center;
+    }
+
+    .mat-pop-empty-icon {
+        @apply flex h-14 w-14 items-center justify-center rounded-[3px] bg-[var(--accent)] text-white;
+        animation: mat-float 3.6s ease-in-out infinite;
+    }
+
+    .mat-pop-empty-title {
+        @apply mt-4 text-sm font-bold text-[var(--text)];
+    }
+
+    .mat-pop-empty-text {
+        @apply mt-1.5 max-w-[300px] text-[11px] leading-5 text-[var(--text-h)];
+    }
+
+    .mat-pop-prompts {
+        @apply mt-4 flex flex-wrap justify-center gap-1.5;
+    }
+
+    .mat-pop-prompt {
+        @apply cursor-pointer rounded-full border border-[#d6bcb5] bg-[var(--surface)] px-2.5 py-1.5 text-[10px] font-semibold text-[var(--accent-ink)]  transition-all duration-200  hover:border-[var(--accent)] ;
+    }
+
+    .mat-pop-row {
+        @apply flex items-end gap-2;
+        animation: mat-message-in 220ms ease-out both;
+    }
+
+    .mat-pop-row-student {
+        @apply justify-end;
+    }
+
+    .mat-pop-row-assistant {
+        @apply justify-start;
+    }
+
+    .mat-pop-mini-avatar {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[var(--accent)] text-white ;
+    }
+
+    .mat-pop-bubble {
+        @apply max-w-[86%] rounded-[3px] px-3.5 py-2.5 text-xs leading-relaxed;
+    }
+
+    .mat-pop-bubble-student {
+        @apply rounded-br-[2px] bg-[var(--accent)] text-white;
+    }
+
+    .mat-pop-bubble-assistant {
+        @apply rounded-bl-[2px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text-soft)] ;
+    }
+
+    .mat-pop-answer {
+        @apply text-[13px] leading-6;
+    }
+
+    .mat-pop-answer .md-para {
+        @apply my-2 first:mt-0 last:mb-0;
+    }
+
+    .mat-pop-answer .md-head {
+        @apply mb-1 mt-3 text-[13px] font-bold text-[var(--text)] first:mt-0;
+    }
+
+    .mat-pop-answer .md-list {
+        @apply my-2 space-y-1.5;
+    }
+
+    .mat-pop-answer .md-item {
+        @apply flex items-start gap-2;
+    }
+
+    .mat-pop-answer .md-bullet {
+        @apply mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--accent)];
+    }
+
+    .mat-pop-answer .md-number {
+        @apply min-w-5 shrink-0 text-right text-[11px] font-semibold text-[var(--accent-ink)];
+    }
+
+    .mat-pop-answer .md-code {
+        @apply rounded bg-[var(--accent-soft)] px-1 py-0.5 text-[11px] text-[var(--accent-ink)];
+    }
+
+    .mat-pop-typing {
+        @apply inline-flex items-center gap-2 rounded-[3px] rounded-bl-[2px] border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 text-[11px] text-[var(--text-h)] ;
+    }
+
+    .mat-pop-error {
+        @apply rounded-[2px] border border-[#ddb8b3] bg-[var(--danger-soft)] px-3 py-2 text-[11px] leading-5 text-[var(--danger)];
+    }
+
+    .mat-pop-composer {
+        @apply shrink-0 border-t border-[var(--border)] bg-[var(--surface)] px-3.5 pb-3 pt-3 sm:px-4;
+    }
+
+    .mat-pop-form {
+        @apply flex items-end gap-1.5 rounded-[3px] border border-[var(--border)] bg-[var(--surface-2)] p-1.5 transition-all duration-200;
+    }
+
+    .mat-pop-form:focus-within {
+        border-color: var(--accent);
+        background: var(--surface);
+        box-shadow: none;
+    }
+
+    .mat-pop-input {
+        @apply max-h-28 min-h-[42px] w-full flex-1 resize-none border-0 bg-transparent px-2.5 py-2.5 text-[13px] leading-5 text-[var(--text)] outline-none placeholder:text-[var(--text-h)] disabled:opacity-60;
+    }
+
+    .mat-pop-send {
+        @apply flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-[2px] bg-[var(--accent)] text-white transition-all duration-200   disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+    }
+
+    .mat-pop-composer-meta {
+        @apply flex items-center justify-between gap-3 px-1 pt-2 text-[9px] leading-4 text-[var(--text-h)];
+        padding-right: 32px;
+    }
+
+    .mat-pop-resize {
+        @apply absolute bottom-1 right-1 z-20 flex h-7 w-7 cursor-nwse-resize items-end justify-end rounded-[2px] border-0 bg-transparent p-1.5 text-[var(--text-h)] transition-colors duration-200 hover:bg-[var(--accent-soft)] hover:text-[var(--accent-ink)] focus-visible:outline-none;
+        touch-action: none;
+    }
+
+    .mat-pop-resize:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+    }
+
+    .mat-pop-resize-grip {
+        display: block;
+        width: 10px;
+        height: 10px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        border-bottom-right-radius: 2px;
+    }
+
+    /* thin scrollbars that disappear into the pale surfaces */
+    .mat-reader-main::-webkit-scrollbar,
+    .mat-reader-rail::-webkit-scrollbar,
+    .mat-pop-log::-webkit-scrollbar,
+    .mat-pop-input::-webkit-scrollbar,
+    .mat-pop-source p::-webkit-scrollbar,
+    .mat-pop-choice-grid::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .mat-reader-main::-webkit-scrollbar-thumb,
+    .mat-reader-rail::-webkit-scrollbar-thumb,
+    .mat-pop-log::-webkit-scrollbar-thumb,
+    .mat-pop-input::-webkit-scrollbar-thumb,
+    .mat-pop-source p::-webkit-scrollbar-thumb,
+    .mat-pop-choice-grid::-webkit-scrollbar-thumb {
+        @apply rounded-full bg-[var(--border-strong)];
+    }
+
+    .mat-reader-main::-webkit-scrollbar-track,
+    .mat-reader-rail::-webkit-scrollbar-track,
+    .mat-pop-log::-webkit-scrollbar-track,
+    .mat-pop-input::-webkit-scrollbar-track,
+    .mat-pop-source p::-webkit-scrollbar-track,
+    .mat-pop-choice-grid::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    @media (max-width: 900px) {
+        .mat-reader {
+            @apply grid-cols-1 grid-rows-[minmax(0,1fr)_240px];
+        }
+
+        .mat-reader-rail {
+            @apply border-l-0 border-t border-[var(--border)];
+        }
+    }
+
+    @media (max-width: 720px) {
+        .mat-pop-head {
+            cursor: default;
+            @apply pt-4;
+        }
+
+        .mat-pop-head:active {
+            cursor: default;
+        }
+
+        .mat-reader-main {
+            @apply px-3 py-4;
+        }
+
+        .mat-viewer-hint {
+            @apply hidden;
+        }
+    }
+
+    @media (max-width: 470px) {
+        .mat-pop-choice-grid {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    @media (max-width: 480px) {
+        .mat-pop-composer-meta span:first-child {
+            display: none;
+        }
+    }
+}
+
+/* ---- reader and assistant motion ------------------------------------- */
+
+@keyframes mat-page-in {
+    from {
+        opacity: 0;
+        transform: translateY(14px) scale(0.995);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes mat-pop-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.975);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes mat-sheet-up {
+    from {
+        opacity: 0;
+        transform: translateY(28px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mat-sheet-in {
+    from {
+        opacity: 0;
+        transform: translateY(18px) scale(0.985);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes mat-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes mat-message-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mat-status-pulse {
+    0%,
+    100% {
+        box-shadow: 0 0 0 0 rgba(163, 71, 55, 0.35);
+    }
+
+    50% {
+        box-shadow: 0 0 0 5px rgba(163, 71, 55, 0.10);
+    }
+}
+
+@keyframes mat-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-5px);
+    }
+}

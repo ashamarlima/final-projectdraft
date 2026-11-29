@@ -4,7 +4,7 @@
 //
 //A position orders the PDFs inside one lesson, and the unique index on the
 //lesson group is what stops two files claiming the same one (see
-//features/materials/LessonMaterial.js). That index cannot be built while a
+//features/materials/models/LessonMaterial.js). That index cannot be built while a
 //duplicate is in the collection: MongoDB refuses it and Mongoose logs the
 //failure, so the guarantee is quietly absent and the app carries on with
 //the old behaviour.
@@ -27,7 +27,7 @@ dotenv.config();
 
 const mongoose = require('mongoose');
 
-const LessonMaterial = require('../features/materials/LessonMaterial');
+const LessonMaterial = require('../features/materials/models/LessonMaterial');
 
 function databaseUrl() {
     const url = process.env.Database_URL;

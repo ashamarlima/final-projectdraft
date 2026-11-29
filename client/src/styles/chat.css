@@ -1,0 +1,544 @@
+/* Classroom chat + AI-extracted meeting notifications.
+ *
+ * Both features read their sender/date/host out of the student shell, so
+ * they carry their own `chat-` and `notif-` names rather than borrowing
+ * the `ai-` ones. The visual language follows the Create-New-Task mockup
+ * the meeting cards were drawn from: big soft-rounded white cards, a
+ * gradient date pill, small pastel chips, and one gradient primary
+ * action.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting
+ * them again, which is what lets @apply work in a file that is not the
+ * one importing tailwindcss (see the note in student.css).
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* == class chat page ============================================ */
+
+    .chat-page {
+        @apply flex h-[calc(100vh-9rem)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm;
+    }
+
+    /* == the chat inbox (the list one enters a chat from) =============
+       One row per class: overlapping roster faces, the class name, its
+       newest message as a preview, the relative time it arrived and a
+       count badge for unread ones. Drawn from the messenger mockup. */
+    .chat-inbox {
+        @apply mx-auto w-full max-w-2xl space-y-3;
+    }
+
+    .chat-inbox-head {
+        @apply mb-2;
+    }
+
+    .chat-inbox-title {
+        @apply text-2xl font-bold text-gray-900;
+    }
+
+    .chat-inbox-sub {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    .chat-inbox-loading {
+        @apply rounded-2xl border border-gray-200 bg-white py-14 text-center text-gray-500 shadow-sm;
+    }
+
+    .chat-inbox-empty {
+        @apply rounded-2xl border border-gray-200 bg-white py-14 text-center shadow-sm;
+    }
+
+    .chat-inbox-empty-icon {
+        @apply mx-auto mb-3 text-gray-300;
+    }
+
+    .chat-inbox-empty-text {
+        @apply text-gray-500;
+    }
+
+    .chat-inbox-empty-hint {
+        @apply mt-2 text-sm text-gray-400;
+    }
+
+    .chat-inbox-error {
+        @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700;
+    }
+
+    .chat-inbox-list {
+        @apply divide-y divide-gray-100 overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm;
+    }
+
+    .chat-room-row {
+        @apply flex w-full cursor-pointer items-center gap-3 px-5 py-4 text-left transition-colors hover:bg-gray-50;
+    }
+
+    /* the overlapping face cluster, like the mockup's pairs */
+    .chat-face-stack {
+        @apply flex shrink-0 items-center pr-2;
+    }
+
+    .chat-face {
+        @apply flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border-2 border-white text-xs font-bold text-gray-600 shadow-sm;
+        margin-left: -10px;
+    }
+
+    .chat-face:first-child {
+        margin-left: 0;
+    }
+
+    /* a room with no roster yet, before anyone was added */
+    .chat-face-solo {
+        @apply bg-gray-100 text-gray-400;
+    }
+
+    .chat-room-body {
+        @apply min-w-0 flex-1;
+    }
+
+    .chat-room-top {
+        @apply flex items-baseline justify-between gap-3;
+    }
+
+    .chat-room-name {
+        @apply truncate font-bold text-gray-900;
+    }
+
+    .chat-room-time {
+        @apply shrink-0 text-[11px] text-gray-400;
+    }
+
+    .chat-room-bottom {
+        @apply mt-1 flex items-center justify-between gap-3;
+    }
+
+    /* the newest message, one line, cut like the screenshot's rows */
+    .chat-room-preview {
+        @apply truncate text-sm text-gray-500;
+    }
+
+    /* the unread count: the screenshot's blue circle sitting on the row */
+    .chat-room-badge {
+        @apply flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 px-1.5 text-xs font-bold text-white shadow-sm;
+    }
+
+    /* the back arrow that returns from a room to the inbox */
+    .chat-back {
+        @apply flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800;
+    }
+
+    /* one tab per assigned class: the room picker sits above the log the
+       way the mockup's date strip sits above the day grid */
+    .chat-room-tabs {
+        @apply flex shrink-0 gap-2 overflow-x-auto border-b border-gray-100 px-4 py-2.5;
+    }
+
+    .chat-room-tab {
+        @apply inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-gray-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-gray-500 transition-colors hover:border-blue-200 hover:text-gray-800;
+    }
+
+    .chat-room-tab-active {
+        @apply border-transparent bg-gradient-to-r from-indigo-500 to-violet-500 text-white shadow-sm;
+    }
+
+    .chat-head {
+        @apply flex shrink-0 items-center justify-between gap-4 border-b border-gray-100 px-6 py-4;
+    }
+
+    .chat-head-brand {
+        @apply flex items-center gap-3;
+    }
+
+    .chat-head-icon {
+        @apply flex h-11 w-11 items-center justify-center rounded-xl bg-blue-50 text-blue-600;
+    }
+
+    .chat-head-title {
+        @apply text-lg font-bold text-gray-900;
+    }
+
+    .chat-head-sub {
+        @apply text-xs text-gray-500;
+    }
+
+    /* the "LIVE" pill beside the header: green per the dot, and it only
+       says something while the poller is alive */
+    .chat-live-pill {
+        @apply flex items-center gap-2 rounded-full bg-green-50 px-3 py-1 text-xs font-semibold text-green-600;
+    }
+
+    .chat-live-dot {
+        @apply h-2 w-2 rounded-full bg-green-500;
+    }
+
+    .chat-log {
+        @apply flex-1 space-y-4 overflow-y-auto px-6 py-5;
+    }
+
+    .chat-loading {
+        @apply py-16 text-center text-sm text-gray-500;
+    }
+
+    .chat-empty {
+        @apply py-16 text-center;
+    }
+
+    .chat-empty-icon {
+        @apply mx-auto mb-3 text-gray-300;
+    }
+
+    .chat-empty-text {
+        @apply text-gray-500;
+    }
+
+    .chat-empty-hint {
+        @apply mt-2 text-sm text-gray-400;
+    }
+
+    /* ---- message rows --------------------------------------------- */
+
+    .chat-row {
+        @apply flex items-start gap-3;
+    }
+
+    .chat-row-own {
+        @apply flex-row-reverse;
+    }
+
+    .chat-avatar {
+        @apply flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-sm font-bold;
+    }
+
+    .chat-avatar-other {
+        @apply border border-gray-200 bg-gray-100 text-gray-600;
+    }
+
+    .chat-avatar-own {
+        @apply bg-blue-100 text-blue-700;
+    }
+
+    .chat-column {
+        @apply flex max-w-[75%] flex-col;
+    }
+
+    .chat-sender {
+        @apply mb-1 px-1 text-xs font-semibold;
+    }
+
+    .chat-sender-other {
+        @apply text-gray-500;
+    }
+
+    .chat-sender-own {
+        @apply text-right text-blue-600;
+    }
+
+    /* the little label on a teacher's name, like the mockup's category
+       tag on a task card */
+    .chat-role-tag {
+        @apply ml-1 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-600;
+    }
+
+    .chat-bubble {
+        @apply rounded-2xl px-4 py-2.5 text-sm shadow-sm;
+    }
+
+    .chat-bubble-other {
+        @apply rounded-tl-sm border border-gray-200 bg-white text-gray-800;
+    }
+
+    .chat-bubble-own {
+        @apply rounded-tr-sm bg-blue-500 text-white;
+    }
+
+    .chat-text {
+        @apply whitespace-pre-wrap break-words;
+    }
+
+    .chat-time {
+        @apply mt-1 block text-[10px] opacity-60;
+    }
+
+    .chat-error {
+        @apply mx-6 mb-2 rounded-xl border border-red-200 bg-red-50 px-4 py-2 text-sm text-red-700;
+    }
+
+    /* ---- input row (the AI assistant's shape) ----------------------- */
+
+    .chat-input-row {
+        @apply flex shrink-0 items-center gap-2 border-t border-gray-100 px-4 py-3;
+    }
+
+    .chat-input {
+        @apply flex-1 rounded-full bg-gray-100 px-4 py-2.5 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:bg-white focus:ring-2 focus:ring-blue-200 disabled:opacity-50;
+    }
+
+    .chat-send {
+        @apply inline-flex cursor-pointer items-center gap-2 rounded-full bg-blue-500 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-blue-600 disabled:opacity-50;
+    }
+
+    /* == notifications =============================================== */
+
+    /* ---- bell badge ------------------------------------------------ */
+
+    .notif-bell-wrap {
+        @apply relative;
+    }
+
+    /* the count circle sitting on the bell, the only strong accent on the
+       header, so it reads as "unread" at a glance */
+    .notif-bell-badge {
+        @apply absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-500 px-1 text-[10px] font-bold text-white;
+    }
+
+    /* ---- dropdown drawer (opened by the bell) ----------------------- */
+
+    .notif-overlay {
+        @apply absolute inset-0 z-40 bg-slate-900/20 backdrop-blur-[2px];
+    }
+
+    /* The panel is a column so its top bar stays put while the list
+       scrolls. On a phone it keeps the sheet shape and spans the width;
+       on a desktop NotificationDrawer gives it an inline box instead. */
+    .notif-drawer {
+        @apply absolute left-4 right-4 top-24 z-50 flex max-h-[70vh] flex-col overflow-hidden rounded-3xl border border-gray-200 bg-gray-50 shadow-2xl sm:left-8 sm:right-auto sm:w-[420px];
+    }
+
+    /* set from the component's measured box, which wins over the sheet
+       position above */
+    .notif-drawer-floating {
+        left: 0;
+        top: 0;
+        right: auto;
+        width: auto;
+        max-height: none;
+    }
+
+    /* the drag handle: a slim bar rather than a title, because the panel
+       already has its own heading inside */
+    .notif-drawer-bar {
+        @apply flex shrink-0 cursor-grab items-center gap-2 border-b border-gray-200 px-3 py-2;
+    }
+
+    .notif-drawer-interacting .notif-drawer-bar {
+        cursor: grabbing;
+    }
+
+    .notif-drawer-grip {
+        @apply text-gray-300;
+    }
+
+    .notif-drawer-body {
+        @apply min-h-0 flex-1 overflow-y-auto p-5;
+    }
+
+    .notif-drawer-close {
+        @apply ml-auto flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-gray-400 transition-colors hover:bg-gray-200 hover:text-gray-700;
+    }
+
+    /* the resize grip in the bottom-right corner, a button so the window
+       can also be sized from the keyboard */
+    .notif-drawer-resize {
+        @apply absolute bottom-1 right-1 z-10 flex h-6 w-6 cursor-nwse-resize items-center justify-center rounded text-gray-300;
+    }
+
+    .notif-drawer-resize:hover {
+        @apply text-gray-500;
+    }
+
+    .notif-drawer-resize-grip {
+        width: 9px;
+        height: 9px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+    }
+
+    /* ---- page mode ------------------------------------------------- */
+
+    .notif-page {
+        @apply mx-auto max-w-2xl space-y-4;
+    }
+
+    .notif-page-head {
+        @apply mb-2;
+    }
+
+    /* the page scaffold's own shapes, spelled out rather than @apply'd:
+       Tailwind 4 reserves @apply for real utilities, not for component
+       classes living in another file's @layer (that is exactly the check
+       `npm run build` runs) */
+    .notif-page-title {
+        @apply text-2xl font-bold text-gray-900;
+    }
+
+    .notif-page-sub {
+        @apply mt-1 text-sm text-gray-500;
+    }
+
+    .notif-loading {
+        @apply rounded-2xl border border-gray-200 bg-white py-14 text-center text-gray-500 shadow-sm;
+    }
+
+    .notif-error {
+        @apply rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700;
+    }
+
+    .notif-empty {
+        @apply rounded-2xl border border-gray-200 bg-white py-12 text-center shadow-sm;
+    }
+
+    .notif-empty-icon {
+        @apply mx-auto mb-3 text-gray-300;
+    }
+
+    .notif-empty-text {
+        @apply text-gray-500;
+    }
+
+    .notif-empty-hint {
+        @apply mt-2 text-sm text-gray-400;
+    }
+
+    /* ---- the meeting card (the mockup's Task card) ------------------ */
+
+    .notif-card {
+        @apply rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md;
+    }
+
+    .notif-card-top {
+        @apply flex flex-wrap items-start justify-between gap-3;
+    }
+
+    /* the date badge: the mockup's rounded colour block with a small
+       icon, the strongest element on the card */
+    .notif-date-badge {
+        @apply flex items-center gap-3 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-500 px-4 py-3 text-white;
+    }
+
+    .notif-date-icon {
+        @apply shrink-0 opacity-80;
+    }
+
+    .notif-date-label {
+        @apply text-sm font-bold leading-tight;
+    }
+
+    .notif-class-label {
+        @apply mt-0.5 text-[11px] opacity-80;
+    }
+
+    /* the pastel chips beside the badge, class/host like the mockup's
+       category tags */
+    .notif-chip {
+        @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold;
+    }
+
+    .notif-chip-blue {
+        @apply bg-sky-50 text-sky-600;
+    }
+
+    .notif-chip-green {
+        @apply bg-emerald-50 text-emerald-600;
+    }
+
+    .notif-chip-violet {
+        @apply bg-violet-50 text-violet-600;
+    }
+
+    .notif-title {
+        @apply mt-4 text-base font-bold text-gray-900;
+    }
+
+    .notif-description {
+        @apply mt-1 text-sm leading-relaxed text-gray-600;
+    }
+
+    /* the quoted raw chat message, revealed on toggle */
+    .notif-source-toggle {
+        @apply mt-3 flex cursor-pointer items-center gap-1.5 text-xs font-medium text-gray-400 transition-colors hover:text-gray-600;
+    }
+
+    .notif-chevron {
+        @apply transition-transform;
+    }
+
+    .notif-chevron-open {
+        @apply rotate-180;
+    }
+
+    .notif-source-quote {
+        @apply mt-2 rounded-xl bg-gray-50 px-4 py-3 text-xs italic leading-relaxed text-gray-500;
+    }
+
+    /* the Join button, the mockup's gradient "Done" */
+    .notif-join {
+        @apply mt-4 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-indigo-600 hover:to-violet-600;
+    }
+
+    /* ---- type filter ------------------------------------------------- */
+
+    .notif-page-head-row {
+        @apply flex items-start justify-between gap-4;
+    }
+
+    .notif-filter {
+        @apply relative shrink-0;
+    }
+
+    /* the icon button beside the title: the one control on the panel */
+    .notif-filter-btn {
+        @apply relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition-colors hover:border-indigo-200 hover:text-indigo-600;
+    }
+
+    .notif-filter-btn-open {
+        @apply border-indigo-300 text-indigo-600;
+    }
+
+    /* a filled dot marks a filter other than All, so the panel never looks
+       unfiltered when it is not */
+    .notif-filter-dot {
+        @apply absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-indigo-500;
+    }
+
+    .notif-filter-menu {
+        @apply absolute right-0 top-11 z-50 w-44 rounded-2xl border border-gray-200 bg-white p-1.5 shadow-xl;
+    }
+
+    .notif-filter-option {
+        @apply flex w-full cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-gray-600 transition-colors hover:bg-gray-50;
+    }
+
+    .notif-filter-option-active {
+        @apply bg-indigo-50 text-indigo-700;
+    }
+
+    .notif-filter-count {
+        @apply ml-auto text-[11px] font-semibold text-gray-400;
+    }
+
+    /* ---- event and course cards ------------------------------------- */
+
+    .notif-date-event {
+        @apply bg-gradient-to-br from-amber-400 to-orange-500;
+    }
+
+    .notif-date-course {
+        @apply bg-gradient-to-br from-emerald-500 to-teal-500;
+    }
+
+    /* the AI-written line, deliberately shorter than a chat card's */
+    .notif-ai-label {
+        @apply mt-3 flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.12em] text-indigo-500;
+    }
+
+    .notif-summary {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    .notif-place {
+        @apply mt-3 flex items-center gap-1.5 text-xs font-medium text-gray-500;
+    }
+}

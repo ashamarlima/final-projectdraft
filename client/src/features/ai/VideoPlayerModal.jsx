@@ -44,10 +44,21 @@ function loadYouTubeApi() {
 function VideoPlayerModal({
     video,
     interactionId,
+    onWatched,
     onClose
 }) {
     const containerRef =
         useRef(null);
+
+    //held in a ref so the player is not torn down and rebuilt every
+    //time the parent re-renders with a fresh inline callback
+    const onWatchedRef =
+        useRef(onWatched);
+
+    useEffect(() => {
+        onWatchedRef.current =
+            onWatched;
+    });
 
     useEffect(() => {
         let player = null;
@@ -55,6 +66,7 @@ function VideoPlayerModal({
         let lastPosition = 0;
         let watchedSeconds = 0;
         let lastReported = 0;
+        let watchedNotified = false;
 
         const reportWatchTime =
             () => {
@@ -69,6 +81,18 @@ function VideoPlayerModal({
 
                 lastReported =
                     watchedSeconds;
+
+                //a few seconds of real playback is what counts as
+                //having watched the video, which is the signal the
+                //chat turns into a "Watched" badge
+                if (
+                    watchedSeconds >= 5 &&
+                    !watchedNotified
+                ) {
+                    watchedNotified = true;
+
+                    onWatchedRef.current?.();
+                }
 
                 updateVideoDuration(
                     interactionId,
@@ -235,26 +259,29 @@ function VideoPlayerModal({
 
     return (
         <div
-            className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+            className="ai-modal"
             onClick={onClose}
         >
             <div
-                className="w-full max-w-3xl bg-gray-900 rounded-xl overflow-hidden border border-gray-700 shadow-2xl"
+                className="ai-modal-card"
                 onClick={(event) =>
                     event.stopPropagation()
                 }
             >
                 {/* Header */}
-                <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-gray-800">
+                <div className="ai-modal-head">
                     <div className="min-w-0">
-                        <p className="text-sm font-semibold text-white line-clamp-2">
+                        <p className="ai-modal-title">
                             {video.title}
                         </p>
 
-                        <p className="text-xs text-gray-400 mt-1">
-                            {video.subject}{" "}
-                            grade:{" "}
-                            {video.score}
+                        <p className="ai-modal-meta">
+                            {video.subject}
+
+                            {video.score
+                                ? ` · grade ${video.score}`
+                                : ""}
+
                             {video.channelTitle
                                 ? ` · ${video.channelTitle}`
                                 : ""}
@@ -264,7 +291,7 @@ function VideoPlayerModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="shrink-0 p-1 rounded-full text-gray-400 hover:text-white hover:bg-gray-800 transition-all cursor-pointer"
+                        className="ai-modal-close"
                         aria-label="Close video"
                     >
                         <X size={22} />
@@ -273,18 +300,18 @@ function VideoPlayerModal({
 
                 {/* Player */}
                 <div
-                    className="relative w-full bg-black"
+                    className="ai-player"
                     style={{
                         aspectRatio: "16 / 9"
                     }}
                 >
                     <div
                         ref={containerRef}
-                        className="absolute inset-0"
+                        className="ai-player-inner"
                     />
                 </div>
 
-                <p className="px-5 py-3 text-xs text-gray-500 border-t border-gray-800">
+                <p className="ai-modal-foot">
                     Your watch time is measured while the
                     video is playing.
                 </p>

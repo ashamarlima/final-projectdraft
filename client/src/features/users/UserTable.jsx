@@ -1,10 +1,20 @@
+import { useState } from "react";
+
 import {
   Edit,
   Trash2,
   ChevronLeft,
   ChevronRight,
+  Eye,
   GraduationCap
 } from "lucide-react";
+
+import UserDetailPopup from "../../shared/pop-up-notification/UserDetailPopup";
+
+//The Users data table. Column widths and the pagination markup are the
+//same as before; only the visual language changed, to the shared `.crm-*`
+//classes. The row actions stay gated by `canGrade` / `canManage` so a
+//teacher never sees a button that would answer 403.
 function UserTable({
   users = [],
   currentPage,
@@ -16,111 +26,121 @@ function UserTable({
   canGrade,
   canManage
 }) {
+  //the account whose read-only detail window is open, or null. Any row
+  //gets the View action for the admin sign-in, so every account's detail
+  //opens the same way it does on the class page.
+  const [viewingUser, setViewingUser] = useState(null);
   return (
-    <div className="w-full max-w-full bg-gray-900 rounded-lg overflow-hidden border border-gray-800">
+    <div className="crm-card overflow-hidden">
 
-      {/* Cho phép bảng cuộn ngang thay vì bị cắt */}
-      <div className="w-full overflow-x-auto">
+      {/* a horizontally scrollable table rather than one cut off */}
+      <div className="crm-table-wrap">
 
-        <table className="w-full min-w-[1250px] text-left border-collapse">
+        <table className="crm-table min-w-[1100px]">
 
           {/* Table Header */}
-          <thead className="bg-gray-800 border-b border-gray-700">
+          <thead>
             <tr>
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                <h2 className="text-lg font-bold">
-                  Name
-                </h2>
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Email
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Phone
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Classroom
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Role
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Status
-              </th>
-
-              <th className="px-4 py-4 text-left text-sm font-semibold text-gray-300 whitespace-nowrap">
-                Created
-              </th>
-
-              <th className="min-w-[290px] px-4 py-4 text-center text-sm font-semibold text-gray-300 whitespace-nowrap">
+              <th className="crm-th">Name</th>
+              <th className="crm-th">Email</th>
+              <th className="crm-th">Phone</th>
+              <th className="crm-th">Classroom</th>
+              <th className="crm-th">Role</th>
+              <th className="crm-th">Status</th>
+              <th className="crm-th">Created</th>
+              <th className="crm-th min-w-[260px] text-center">
                 Action
               </th>
             </tr>
           </thead>
 
           {/* Table Body */}
-          <tbody className="divide-y divide-gray-800">
+          <tbody className="divide-y divide-slate-100">
 
             {users.map((u) => (
               <tr
                 key={u._id}
-                className="hover:bg-gray-800/50 transition-colors"
+                className="crm-row"
               >
 
-                <td className="px-4 py-4 text-sm text-white font-medium">
-                  {u.name}
+                <td className="crm-td font-medium text-slate-900">
+                  <div className="flex items-center gap-3">
+
+                    {/* the account's picture, or the initial as a stand-in */}
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-100 text-xs font-bold text-slate-500">
+
+                      {u.avatar ? (
+                        <img
+                          src={u.avatar}
+                          alt=""
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        u.name
+                          ?.charAt(0)
+                          ?.toUpperCase() || "?"
+                      )}
+
+                    </div>
+
+                    <span>{u.name}</span>
+
+                  </div>
                 </td>
 
-                <td className="px-4 py-4 text-sm text-white font-medium whitespace-nowrap">
-                  {u.email}
-                </td>
+                <td className="crm-td">{u.email}</td>
 
-                <td className="px-4 py-4 text-sm text-white font-medium whitespace-nowrap">
-                  {u.phone}
-                </td>
+                <td className="crm-td">{u.phone}</td>
 
-                <td className="px-4 py-4 text-sm text-white font-medium whitespace-nowrap">
-                  {u.classroom}
-                </td>
+                <td className="crm-td">{u.classroom}</td>
 
-                <td className="px-4 py-4 text-sm text-white font-medium capitalize whitespace-nowrap">
+                <td className="crm-td capitalize">
                   {u.role}
                 </td>
 
-                <td className="px-4 py-4 text-sm whitespace-nowrap">
+                <td className="crm-td">
                   <span
-                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                    className={`crm-badge ${
                       u.status === "active" ||
                       u.status === "Active"
-                        ? "bg-green-500 text-gray-900"
-                        : "bg-red-500 text-white"
+                        ? "crm-badge-success"
+                        : "crm-badge-danger"
                     }`}
                   >
                     {u.status}
                   </span>
                 </td>
 
-                <td className="px-4 py-4 text-sm text-gray-400 whitespace-nowrap">
+                <td className="crm-td text-slate-500">
                   {new Date(
                     u.createdAt
                   ).toLocaleDateString()}
                 </td>
 
                 {/* Action Buttons */}
-                <td className="min-w-[290px] px-4 py-4 text-center">
-                  <div className="flex flex-nowrap items-center justify-center gap-2 whitespace-nowrap">
+                <td className="crm-td min-w-[260px] text-center">
+                  <div className="flex flex-nowrap items-center justify-center gap-2">
+
+                    {/* View Button: the account's detail window, for every
+                        row on an admin's screen */}
+                    {canManage && (
+                      <button
+                        onClick={() =>
+                          setViewingUser(u)
+                        }
+                        className="crm-btn crm-btn-sm crm-btn-secondary"
+                      >
+                        <Eye size={16} />
+                        View
+                      </button>
+                    )}
 
                     {/* Grade Button */}
                     {canGrade &&
                       u.role === "student" && (
                         <button
                           onClick={() => onGrade(u)}
-                          className="shrink-0 flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition-all font-semibold cursor-pointer"
+                          className="crm-btn crm-btn-sm crm-btn-primary"
                         >
                           <GraduationCap size={16} />
                           Grade
@@ -131,7 +151,7 @@ function UserTable({
                     {canManage && (
                       <button
                         onClick={() => onEdit(u)}
-                        className="shrink-0 flex items-center gap-1 px-3 py-1.5 text-sm bg-green-500 text-gray-900 rounded-lg hover:bg-green-400 transition-all font-semibold cursor-pointer"
+                        className="crm-btn crm-btn-sm crm-btn-secondary"
                       >
                         <Edit size={16} />
                         Edit
@@ -144,7 +164,7 @@ function UserTable({
                         onClick={() =>
                           onDelete(u._id)
                         }
-                        className="shrink-0 flex items-center gap-1 px-3 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-all font-semibold cursor-pointer"
+                        className="crm-btn crm-btn-sm crm-btn-danger"
                       >
                         <Trash2 size={16} />
                         Delete
@@ -157,7 +177,7 @@ function UserTable({
                         canGrade &&
                         u.role === "student"
                       ) && (
-                        <span className="text-gray-500">
+                        <span className="text-slate-400">
                           —
                         </span>
                       )}
@@ -173,7 +193,7 @@ function UserTable({
               <tr>
                 <td
                   colSpan={8}
-                  className="text-center py-12 text-gray-400"
+                  className="crm-empty text-slate-500"
                 >
                   No users found
                 </td>
@@ -186,9 +206,9 @@ function UserTable({
       </div>
 
       {/* Pagination */}
-      <div className="px-4 sm:px-6 py-4 border-t border-gray-800 flex flex-wrap gap-4 justify-between items-center bg-gray-800">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 px-6 py-4">
 
-        <div className="text-sm text-gray-400 whitespace-nowrap">
+        <div className="whitespace-nowrap text-sm text-slate-500">
           Page {currentPage} of {totalPages}
         </div>
 
@@ -196,7 +216,7 @@ function UserTable({
 
           {/* Previous Button */}
           <button
-            className="flex items-center gap-1 px-3 py-2 bg-gray-700 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="crm-btn crm-btn-sm crm-btn-secondary"
             disabled={
               currentPage === 1 ||
               totalPages === 0
@@ -217,18 +237,22 @@ function UserTable({
               if (
                 page === 1 ||
                 page === totalPages ||
-                (
-                  page >= currentPage - 1 &&
-                  page <= currentPage + 1
-                )
+                (page >= currentPage - 1 &&
+                  page <= currentPage + 1)
               ) {
+                const isActive =
+                  currentPage === page;
+
                 return (
                   <button
                     key={page}
-                    className={`px-3 py-2 rounded-lg ${
-                      currentPage === page
-                        ? "bg-green-500 text-gray-900 font-semibold"
-                        : "bg-gray-700 border border-gray-600 text-gray-300 hover:bg-gray-600"
+                    aria-current={
+                      isActive ? "page" : undefined
+                    }
+                    className={`crm-btn crm-btn-sm ${
+                      isActive
+                        ? "crm-btn-primary"
+                        : "crm-btn-secondary"
                     }`}
                     onClick={() =>
                       onChange(page)
@@ -245,7 +269,7 @@ function UserTable({
 
           {/* Next Button */}
           <button
-            className="flex items-center gap-1 px-3 py-2 bg-gray-700 border border-gray-600 text-gray-300 rounded-lg hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="crm-btn crm-btn-sm crm-btn-secondary"
             disabled={
               currentPage === totalPages ||
               totalPages === 0
@@ -260,6 +284,17 @@ function UserTable({
 
         </div>
       </div>
+
+      {/* the read-only detail window of the account under View: same
+          shape the class members page opens it, but without the edit
+          form -- changes go through the row's Edit dialog instead. It
+          renders the row, so it makes no request of its own. */}
+      {viewingUser && (
+        <UserDetailPopup
+          user={viewingUser}
+          onClose={() => setViewingUser(null)}
+        />
+      )}
 
     </div>
   );

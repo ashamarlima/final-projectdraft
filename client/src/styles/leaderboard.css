@@ -1,0 +1,372 @@
+/* Leaderboard podium, in the project's own voice: warm paper, charcoal ink,
+   serif headings and the oxblood accent (gold for the winner). The layout
+   matches the podium reference -- avatar, name, coin XP and level above each
+   block, the big rank number on its face -- but the colours are the app's. */
+
+@layer components {
+
+    .lb-page {
+        position: relative;
+        overflow: hidden;
+        min-height: 72vh;
+        padding: 2.5rem 1.5rem 3rem;
+        border-radius: 16px;
+        color: var(--text);
+        background: var(--bg);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+    }
+
+    /* hero */
+    .lb-hero {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 2.25rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .lb-hero-title {
+        font-family: var(--heading);
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+        color: var(--heading);
+    }
+
+    .lb-hero-sub {
+        margin-top: 0.5rem;
+        font-size: 0.9rem;
+        color: var(--text-soft);
+    }
+
+    .lb-hero-insight {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.6rem 0.9rem;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .lb-hero-insight-text {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .lb-hero-insight-sub {
+        font-size: 0.75rem;
+        color: var(--text-soft);
+    }
+
+    .lb-hero-spark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 2.5rem;
+        width: 2.5rem;
+        border-radius: 999px;
+        background: var(--warm-soft);
+        border: 1px solid var(--border);
+        color: var(--warm);
+    }
+
+    /* the podium: three columns, center tallest, aligned to the floor */
+    .lb-podium {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: clamp(0.5rem, 2.5vw, 1.5rem);
+        max-width: 640px;
+        margin: 0 auto;
+    }
+
+    .lb-podium-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1 1 0;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        font: inherit;
+        color: inherit;
+    }
+
+    .lb-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: clamp(56px, 9vw, 76px);
+        width: clamp(56px, 9vw, 76px);
+        border-radius: 999px;
+        border: 3px solid var(--surface);
+        box-shadow: 0 0 0 1px var(--border), 0 8px 18px -6px rgba(44, 41, 35, 0.25);
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--accent-soft), var(--warm-soft));
+        color: var(--accent-ink);
+        font-weight: 800;
+        font-size: 1.1rem;
+    }
+
+    .lb-avatar img {
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+    }
+
+    .lb-current .lb-avatar {
+        box-shadow: 0 0 0 3px var(--accent), 0 8px 18px -6px rgba(44, 41, 35, 0.25);
+    }
+
+    .lb-name {
+        margin-top: 0.55rem;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+
+    .lb-xp {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        margin-top: 0.2rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--warm);
+    }
+
+    .lb-coin {
+        color: var(--warm);
+    }
+
+    .lb-level {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        margin-top: 0.3rem;
+        padding: 0.1rem 0.55rem;
+        border-radius: 999px;
+        background: var(--accent-soft);
+        border: 1px solid var(--border);
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        color: var(--accent-ink);
+    }
+
+    /* the block under each entry: paper slab with the big rank number */
+    .lb-block {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+        margin-top: 0.7rem;
+        border-radius: 14px 14px 6px 6px;
+        background: linear-gradient(180deg, var(--surface), var(--surface-2));
+        border: 1px solid var(--border);
+        border-bottom: 0;
+        box-shadow: var(--shadow);
+    }
+
+    .lb-block-1 {
+        height: clamp(150px, 24vw, 210px);
+        background: linear-gradient(180deg, var(--warm-soft), var(--surface));
+        border-color: var(--warm);
+    }
+
+    .lb-block-2 { height: clamp(110px, 18vw, 155px); }
+    .lb-block-3 { height: clamp(80px, 14vw, 115px); }
+
+    .lb-current .lb-block {
+        background: linear-gradient(180deg, var(--accent-soft), var(--surface));
+        border-color: var(--accent);
+    }
+
+    .lb-block-num {
+        margin-top: 0.4rem;
+        font-family: var(--heading);
+        font-size: clamp(2.2rem, 6vw, 3.4rem);
+        font-weight: 600;
+        line-height: 1;
+        color: var(--heading);
+    }
+
+    /* the rest of the grade: rows in one paper panel */
+    .lb-rest {
+        max-width: 640px;
+        margin: 2rem auto 0;
+        padding: 1.1rem;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .lb-rest-head {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+        color: var(--text-h);
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .lb-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        width: 100%;
+        padding: 0.55rem 0.6rem;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: transparent;
+        cursor: pointer;
+        font: inherit;
+        color: inherit;
+        text-align: left;
+        transition: background 0.15s ease;
+    }
+
+    .lb-row:hover {
+        background: var(--surface-2);
+    }
+
+    .lb-row + .lb-row {
+        margin-top: 0.25rem;
+    }
+
+    .lb-row-current {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+    }
+
+    .lb-row-rank {
+        width: 1.75rem;
+        shrink: 0;
+        text-align: center;
+        font-weight: 800;
+        font-size: 0.95rem;
+        color: var(--text-h);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .lb-row-avatar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        height: 2.25rem;
+        width: 2.25rem;
+        shrink: 0;
+        border-radius: 999px;
+        overflow: hidden;
+        background: linear-gradient(135deg, var(--accent-soft), var(--warm-soft));
+        border: 2px solid var(--surface);
+        box-shadow: 0 0 0 1px var(--border);
+        color: var(--accent-ink);
+        font-size: 0.75rem;
+        font-weight: 800;
+    }
+
+    .lb-row-avatar img {
+        height: 100%;
+        width: 100%;
+        object-fit: cover;
+    }
+
+    .lb-row-name {
+        min-width: 0;
+        flex: 1 1 auto;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: var(--text);
+    }
+
+    .lb-row-sub {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 500;
+        color: var(--text-h);
+    }
+
+    .lb-row-xp {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.8rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--warm);
+    }
+
+    /* loading / error / empty states */
+    .lb-loading,
+    .lb-empty {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 3.5rem 1rem;
+        color: var(--text-soft);
+        font-size: 0.9rem;
+    }
+
+    .lb-error {
+        max-width: 640px;
+        margin: 1.5rem auto 0;
+        padding: 1rem;
+        border-radius: 12px;
+        background: var(--danger-bg);
+        border: 1px solid var(--danger-border);
+        color: var(--danger-text);
+        font-size: 0.85rem;
+        text-align: center;
+    }
+
+    .lb-retry {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        margin: 0 auto;
+        margin-top: 0.6rem;
+        padding: 0.35rem 0.9rem;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--accent);
+        font-size: 0.78rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    @media (max-width: 640px) {
+        .lb-page {
+            padding: 1.75rem 0.9rem 2.25rem;
+            border-radius: 14px;
+        }
+
+        .lb-row-xp span {
+            display: none;
+        }
+    }
+}

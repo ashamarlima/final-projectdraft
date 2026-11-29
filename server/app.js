@@ -41,14 +41,21 @@ app.use(
         frameguard: false
     })
 );
-const userRoutes = require('./features/users/userRoutes');
+const userRoutes = require('./features/users/routes/userRoutes');
 const aiRoutes =
-    require("./features/chat/aiRoutes");
-const videoInteractionRoutes = require('./features/videos/VideoInteractionRoutes');
-const noteRoutes = require('./features/notes/noteRoutes');
-const noteAiRoutes = require('./features/notes/noteAiRoutes');
-const materialRoutes = require('./features/materials/materialRoutes');
-const quizRoutes = require('./features/quizzes/quizRoutes');
+    require("./features/chat/routes/aiRoutes");
+const videoInteractionRoutes = require('./features/videos/routes/VideoInteractionRoutes');
+const noteRoutes = require('./features/notes/routes/noteRoutes');
+const noteAiRoutes = require('./features/notes/routes/noteAiRoutes');
+const materialRoutes = require('./features/materials/routes/materialRoutes');
+const quizRoutes = require('./features/quizzes/routes/quizRoutes');
+const subjectRoutes = require('./features/subjects/routes/subjectRoutes');
+const classChatRoutes = require('./features/chat/routes/classChatRoutes');
+const courseChatRoutes = require('./features/chat/routes/courseChatRoutes');
+const eventRoutes = require('./features/events/routes/eventRoutes');
+const notificationRoutes = require('./features/notifications/routes/notificationRoutes');
+const activityRoutes = require('./features/activity/routes/activityRoutes');
+const achievementRoutes = require('./features/achievements/routes/achievementRoutes');
 
 //Behind a reverse proxy (nginx, a PaaS router) the client address arrives
 //in X-Forwarded-For. The login throttle counts per client address, so
@@ -83,6 +90,13 @@ app.use('/api/v1/notes', noteRoutes);
 app.use('/api/v1/notes-ai', noteAiRoutes);
 app.use('/api/v1/materials', materialRoutes);
 app.use('/api/v1/quizzes', quizRoutes);
+app.use('/api/v1/subjects', subjectRoutes);
+app.use('/api/v1/class-chat', classChatRoutes);
+app.use('/api/v1/course-chat', courseChatRoutes);
+app.use('/api/v1/events', eventRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
+app.use('/api/v1/activity', activityRoutes);
+app.use('/api/v1/achievements', achievementRoutes);
 
 
 //central error handler: turns upload (multer) failures and any

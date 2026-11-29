@@ -1,0 +1,536 @@
+/* Study notes.
+ *
+ * The notes pages live inside the student shell, so the shared `stu-*`
+ * page/card/list classes are reused for their scaffold and only the
+ * notes-specific pieces (upload form, tabs, flashcards, quiz, chat) are
+ * named here.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- upload form ------------------------------------------------- */
+
+    .note-upload-form {
+        @apply mt-5 grid grid-cols-1 gap-4 md:grid-cols-3;
+    }
+
+    .note-input {
+        @apply rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2.5 text-[var(--text)] outline-none transition-all duration-200 placeholder:text-[var(--text-h)] focus:border-[var(--accent)]  ;
+    }
+
+    /* the custom drag-and-drop zone the native file input hides under:
+       the dashed border and the wash both answer the pointer, and the
+       drag stateadds the stronger of the two (see .note-dropzone-active) */
+    .note-dropzone {
+        @apply flex cursor-pointer items-center justify-between gap-4 rounded-[2px] border-2 border-dashed border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 transition-all duration-200 hover:border-[var(--accent)] hover:bg-[var(--surface-2)];
+    }
+
+    .note-dropzone-active {
+        @apply border-[var(--accent-ink)] bg-[var(--surface-2)];
+    }
+
+    .note-submit-btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white  transition-all   disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    /* the success face of the morphing button: the same shape, the
+       colour of "done", declared after the idle gradient so it wins */
+    .note-submit-success {
+        @apply bg-[var(--moss)]  ;
+    }
+
+    /* ---- notes list -------------------------------------------------- */
+
+    .note-list-head {
+        @apply flex items-center justify-between border-b border-[var(--border)] px-6 py-4;
+    }
+
+    /* the live status dot of the hero's glass pill */
+    .note-pill-dot {
+        @apply h-2.5 w-2.5 shrink-0 rounded-full bg-[var(--moss)];
+
+    }
+
+    .note-row {
+        @apply flex items-center justify-between gap-4 border-b border-[var(--border)] px-6 py-4 transition-all duration-200 last:border-b-0 hover:border-[var(--border-strong)] hover:bg-[var(--surface-2)] ;
+    }
+
+    /* the hovered row's icon badge: the pale tile fills with the blue
+       gradient, swells and tips -- the same family of moves the hero's
+       orbs use, so the page reads as one motion language */
+    .note-row:hover .note-row-icon {
+        @apply -rotate-[4deg] scale-110 bg-[var(--accent)] text-white;
+    }
+
+    .note-row .note-row-icon {
+        @apply transition-all duration-200;
+    }
+
+    .note-open-btn {
+        @apply ml-auto flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[2px] bg-[var(--accent-soft)] px-4 py-2 text-sm font-semibold text-[var(--accent-ink)] transition-colors hover:bg-[var(--accent-soft)];
+    }
+
+    .note-delete-btn {
+        @apply flex shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-[2px] bg-[var(--danger-soft)] px-4 py-2 text-sm font-semibold text-[var(--danger)] transition-colors hover:bg-[var(--danger)] hover:text-white hover:text-white;
+    }
+
+    /* the trash tips over when its button is hovered: a small
+        "this removes things" gesture, played from clean each time */
+    .note-delete-btn:hover .note-trash {
+        animation: note-shake 0.4s ease;
+    }
+
+    @keyframes note-shake {
+        0%,
+        100% {
+            transform: rotate(0);
+        }
+
+        25% {
+            transform: rotate(-12deg);
+        }
+
+        50% {
+            transform: rotate(10deg);
+        }
+
+        75% {
+            transform: rotate(-6deg);
+        }
+    }
+
+    /* ---- states ------------------------------------------------------ */
+
+    .note-empty {
+        @apply py-16 text-center;
+    }
+
+    .note-empty-icon {
+        @apply mx-auto mb-4 text-[var(--text-h)];
+    }
+
+    .note-empty-text {
+        @apply text-[var(--text-h)];
+    }
+
+    .note-panel-empty {
+        @apply py-14 text-center;
+    }
+
+    .note-panel-icon {
+        @apply mx-auto mb-4 text-[var(--text-h)];
+    }
+
+    .note-panel-text {
+        @apply text-[var(--text-soft)];
+    }
+
+    .note-panel-error {
+        @apply mt-3 text-sm text-[var(--danger)];
+    }
+
+    .note-error {
+        @apply text-sm text-[var(--danger)];
+    }
+
+    .note-loading-page {
+        @apply py-20 text-center text-[var(--text-h)];
+    }
+
+    .note-error-page {
+        @apply mx-auto max-w-xl py-16 text-center;
+    }
+
+    .note-error-page-text {
+        @apply text-[var(--text-soft)];
+    }
+
+    /* ---- tabs -------------------------------------------------------- */
+
+    .note-tabs {
+        @apply flex flex-wrap gap-2;
+    }
+
+    .note-tab {
+        @apply cursor-pointer rounded-[2px] px-4 py-2 text-sm font-medium transition-colors;
+    }
+
+    .note-tab-active {
+        @apply bg-[var(--accent)] text-white;
+    }
+
+    .note-tab-idle {
+        @apply border border-[var(--border)] bg-[var(--surface)] text-[var(--text-soft)] hover:border-[var(--accent)];
+    }
+
+    .note-summary {
+        @apply whitespace-pre-line text-sm leading-7 text-[var(--text-soft)];
+    }
+
+    /* ---- flashcards -------------------------------------------------- */
+
+    .note-toolbar {
+        @apply flex items-center justify-between;
+    }
+
+    .note-meta {
+        @apply text-sm text-[var(--text-h)];
+    }
+
+    /* A true flip: the card carries the 3D space, its inner holds the
+       two faces back to back, and clicking rotates the inner 180°. The
+       question is not swapped for the answer -- the stack genuinely turns
+       over, which is what makes the flip read as a card.
+
+       The card is a button and both faces are spans, so every piece here
+       must be forced out of its inline default: the inner collapses to a
+       sliver otherwise, and the absolutely positioned faces then have no
+       box to stretch over. */
+
+    .note-flip-card {
+        display: block;
+        width: 100%;
+        perspective: 1200px;
+        min-height: 14rem;
+        border: none;
+        padding: 0;
+        background: transparent;
+        cursor: pointer;
+    }
+
+    .note-flip-inner {
+        display: block;
+        position: relative;
+        min-height: 14rem;
+        width: 100%;
+        height: 100%;
+
+        transform-style: preserve-3d;
+
+        transition: transform 0.55s cubic-bezier(0.4, 0.15, 0.25, 1);
+    }
+
+    .note-flip-inner-flipped {
+        transform: rotateY(180deg);
+    }
+
+    .note-flip-face {
+        @apply absolute inset-0 flex flex-col items-center justify-center rounded-[3px] border p-8 text-center ;
+
+        display: flex;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+    }
+
+    /* unflipped face: white */
+    .note-flip-front {
+        @apply border-[var(--border)] bg-[var(--surface)];
+    }
+
+    /* flipped face: green, the colour of "you knew it" */
+    .note-flip-back {
+        @apply bg-[var(--moss-soft)] border-[#b8c9b9];
+
+        transform: rotateY(180deg);
+    }
+
+    .note-flip-back .note-flip-label {
+        @apply text-[var(--moss)];
+    }
+
+    .note-flip-back .note-flip-text {
+        @apply text-[var(--moss)];
+    }
+
+    .note-flip-back .note-flip-hint {
+        @apply text-[var(--moss)];
+    }
+
+    .note-flip-label {
+        @apply mb-4 text-xs uppercase tracking-wide text-[var(--text-h)];
+    }
+
+    .note-flip-text {
+        @apply text-lg font-medium text-[var(--text)];
+    }
+
+    /* ---- the celebration on flip -------------------------------------- */
+
+    /* The answer pops in with a small overshoot, a ring of light expands
+       behind it, and confetti dots fly out. All of it runs only while the
+       card is flipped, so turning back stays quiet. */
+
+    .note-flip-celebrate {
+        @apply pointer-events-none mt-5 inline-flex;
+    }
+
+    .note-flip-celebrate-woo {
+        @apply relative inline-flex h-9 w-9 items-center justify-center rounded-full text-xl;
+    }
+
+    /* the expanding halo behind the emoji */
+    .note-flip-celebrate-woo::after {
+        content: '';
+
+        position: absolute;
+        inset: -6px;
+        border-radius: 9999px;
+        border: 2px solid rgba(75, 107, 84, 0.5);
+    }
+
+    /* confetti dots: one element, scattered by box-shadow */
+    .note-flip-confetti {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 6px;
+        height: 6px;
+        border-radius: 2px;
+        margin: -3px 0 0 -3px;
+    }
+
+    /* Every animation is bound to .note-flip-inner-flipped, not to the
+       elements themselves, so each flip replays the celebration from the
+       start -- an animation declared on the element would run once on page
+       load, while the card is still showing its question face. */
+
+    .note-flip-inner-flipped .note-flip-celebrate-woo {
+        animation: flip-woo 1.4s ease-out 0.25s both;
+    }
+
+    .note-flip-inner-flipped
+        .note-flip-celebrate-woo::after {
+        animation: flip-halo 1.4s ease-out 0.3s both;
+    }
+
+    .note-flip-inner-flipped .note-flip-confetti {
+        animation: flip-confetti 1.1s ease-out 0.25s both;
+    }
+
+    .note-nav-btn {
+        @apply inline-flex cursor-pointer items-center gap-1 rounded-[2px] border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--text-soft)] hover:bg-[var(--surface-2)];
+    }
+
+    /* ---- quiz -------------------------------------------------------- */
+
+    .note-score {
+        @apply rounded-[3px] border border-[#d6bcb5] bg-[var(--accent-soft)] p-5;
+    }
+
+    .note-score-label {
+        @apply text-sm font-medium text-[var(--accent-ink)];
+    }
+
+    .note-score-value {
+        @apply mt-1 text-3xl font-bold text-[var(--accent-ink)];
+    }
+
+    .note-score-note {
+        @apply mt-2 text-sm text-[var(--accent-ink)];
+    }
+
+    .note-questions {
+        @apply space-y-5;
+    }
+
+    .note-question {
+        @apply rounded-[3px] border border-[var(--border)] bg-[var(--surface)] p-5 ;
+    }
+
+    .note-question-head {
+        @apply flex items-start justify-between gap-3;
+    }
+
+    .note-question-text {
+        @apply font-medium text-[var(--text)];
+    }
+
+    .note-verdict {
+        @apply shrink-0 border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em];
+    }
+
+    .note-verdict-correct {
+        border-color: var(--moss);
+        background: var(--moss-soft);
+        color: var(--moss);
+    }
+
+    .note-verdict-wrong {
+        border-color: var(--danger);
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    .note-options {
+        @apply mt-4 space-y-2;
+    }
+
+    .note-option {
+        @apply flex w-full cursor-pointer items-center justify-between gap-3 rounded-[2px] border px-4 py-3 text-left text-sm text-[var(--text-soft)] transition-colors;
+    }
+
+    .note-option-idle { @apply border-[var(--border)] hover:border-[var(--accent)]; }
+    .note-option-correct { @apply border-green-400 bg-green-50; }
+    .note-option-wrong { @apply border-red-400 bg-[var(--danger-soft)]; }
+    .note-option-chosen { @apply border-[var(--accent)] bg-[var(--accent-soft)]; }
+
+    .note-unanswered {
+        @apply mt-3 text-xs text-[var(--text-h)];
+    }
+
+    /* the AI's explanation of a marked answer, revealed with the result */
+    .note-explanation {
+        @apply mt-3 rounded-[2px] border border-[#d6bcb5] bg-[var(--accent-soft)] px-4 py-3 text-xs leading-relaxed text-[var(--text-soft)];
+    }
+
+    .note-explanation-label {
+        @apply mb-1 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--accent-ink)];
+    }
+
+    .note-submit-btn {
+        @apply inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-[2px] bg-[var(--accent)] py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50;
+    }
+
+    /* ---- AI chat ----------------------------------------------------- */
+
+    .note-chat-log {
+        @apply max-h-[420px] min-h-64 space-y-4 overflow-y-auto rounded-[3px] border border-[var(--border)] p-5;
+
+        /* the conversation reads on the page's own paper: a flat wash and
+           a hairline, not a coloured glow */
+        background: var(--bg);
+    }
+
+    /* a scrollbar that sits inside the pale panel */
+    .note-chat-log::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    .note-chat-log::-webkit-scrollbar-thumb {
+        @apply rounded-full bg-[var(--border-strong)];
+    }
+
+    .note-chat-log::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .note-chat-empty {
+        @apply py-12 text-center;
+    }
+
+    .note-chat-row {
+        @apply flex;
+    }
+
+    .note-chat-row-student { @apply justify-end; }
+    .note-chat-row-assistant { @apply justify-start; }
+
+    .note-chat-bubble {
+        @apply max-w-xl rounded-[3px] px-4 py-3;
+    }
+
+    .note-chat-bubble-student { @apply rounded-br-[2px] bg-[var(--accent)] text-white; }
+
+    /* the answer: a white card with a hairline border and a soft shadow,
+       clearly lifted off the background and easier to read long advice
+       from than the flat gray fill */
+    .note-chat-bubble-assistant {
+        @apply rounded-bl-[2px] border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] ;
+    }
+
+    .note-chat-text {
+        @apply whitespace-pre-line text-sm leading-7;
+    }
+
+    /* ---- markdown in the answer -------------------------------------- */
+
+    /* The answer text is the AiMarkdown component's output; the nested
+       classes it builds are themed here against the light bubble. */
+
+    .note-chat-text .md-para { @apply my-2 first:mt-0 last:mb-0; }
+
+    .note-chat-text .md-head { @apply mt-4 mb-1 text-sm font-bold text-[var(--text)] first:mt-0; }
+
+    .note-chat-text .md-list { @apply my-2 space-y-1.5; }
+
+    .note-chat-text .md-item { @apply flex items-start gap-2; }
+
+    .note-chat-text .md-bullet { @apply mt-2 h-1 w-1 shrink-0 rounded-full bg-[var(--accent)]; }
+
+    .note-chat-text .md-number { @apply min-w-5 shrink-0 text-right text-xs font-semibold text-[var(--accent-ink)]; }
+
+    .note-chat-text .md-code { @apply rounded bg-[var(--surface-2)] px-1 py-0.5 text-xs text-[var(--accent-ink)]; }
+
+    .note-chat-typing {
+        @apply flex items-center gap-2 rounded-[3px] rounded-bl-[2px] bg-[var(--surface-2)] px-4 py-3 text-[var(--text-h)];
+    }
+
+    .note-chat-form {
+        @apply flex gap-3;
+    }
+
+    .note-chat-input {
+        @apply flex-1 rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-3 text-[var(--text)] outline-none focus:border-[var(--accent)] disabled:opacity-60;
+    }
+
+    .note-chat-send {
+        @apply inline-flex cursor-pointer items-center gap-2 rounded-[2px] bg-[var(--accent)] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[var(--accent)] disabled:cursor-not-allowed disabled:opacity-50;
+    }
+}
+
+/* ---- flip celebration keyframes --------------------------------------- */
+
+@keyframes flip-woo {
+    0% {
+        opacity: 0;
+        transform: scale(0.3) rotate(-30deg);
+    }
+
+    45% {
+        opacity: 1;
+        transform: scale(1.25) rotate(8deg);
+    }
+
+    65% {
+        transform: scale(0.95) rotate(-4deg);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes flip-halo {
+    0% {
+        opacity: 0.9;
+        transform: scale(0.6);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.9);
+    }
+}
+
+@keyframes flip-confetti {
+    0% {
+        opacity: 1;
+        transform: scale(0);
+    }
+
+    35% {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(1.4);
+    }
+}

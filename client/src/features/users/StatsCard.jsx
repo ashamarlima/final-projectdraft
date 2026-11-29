@@ -1,19 +1,48 @@
-function StatsCard({ title, number, description, IconComponent, iconColor }) {
-  return (
-    <div className="rounded-lg shadow-lg p-6 border border-gray-800 transform hover:scale-105 transition-all bg-gray-900">
-      <div className="flex justify-between items-start">
-        <div>
-          <p className="text-gray-300 text-sm font-medium">{title}</p>
-          <p className="text-3xl font-bold mt-2 text-white">{number}</p>
-          <p className="text-gray-400 text-sm mt-1">{description}</p>
-        </div>
+//A single summary figure for the Users page.
+//
+//The cards double as filters: when `onClick` is given the card renders as
+//a button and the active filter is marked with the oxblood rule, not a
+//coloured gradient. Every card shares one ink treatment; the label, not a
+//rainbow icon, is what distinguishes it.
+function StatsCard({
+  title,
+  number,
+  description,
+  IconComponent,
+  onClick = null,
+  selected = false
+}) {
+  const className = `crm-stat ${
+    onClick ? "crm-stat-button" : ""
+  } ${selected ? "crm-stat-selected" : ""}`;
 
-        {/* Icon */}
-        <div className="p-3 rounded-lg flex items-center justify-center bg-gray-800">
-          <IconComponent size={24} className={iconColor} />
-        </div>
+  const body = (
+    <>
+      <div className="min-w-0">
+        <p className="crm-stat-label">{title}</p>
+        <p className="crm-stat-value">{number}</p>
+        <p className="crm-stat-desc">{description}</p>
       </div>
-    </div>
+
+      <div className="crm-stat-icon">
+        <IconComponent size={18} />
+      </div>
+    </>
+  );
+
+  if (!onClick) {
+    return <div className={className}>{body}</div>;
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className={className}
+    >
+      {body}
+    </button>
   );
 }
 

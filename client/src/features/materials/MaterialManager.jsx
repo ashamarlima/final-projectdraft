@@ -4,12 +4,18 @@ import {
     useMemo,
     useState
 } from "react";
-import { FileText, Loader2, Lock } from "lucide-react";
+import {
+    BookOpen,
+    FileText,
+    Loader2,
+    Lock
+} from "lucide-react";
 
 import LessonSection from "./LessonSection";
 import DeleteMaterialModal from "./components/DeleteMaterialModal";
 import EditMaterialModal from "./components/EditMaterialModal";
 import GradeCoverage from "./components/GradeCoverage";
+import SectionsManagerModal from "./components/SectionsManagerModal";
 import LibraryFilters from "./components/LibraryFilters";
 import UploadForm from "./components/UploadForm";
 
@@ -24,10 +30,13 @@ import {
 } from "./materialsAPI";
 
 import {
-    LESSON_SUBJECTS,
     MAX_LESSON,
     MAX_UNIT
 } from "./subjects";
+
+import useSubjects from "../subjects/useSubjects";
+
+import { getTeachingSubjects } from "../subjects/subjectsAPI";
 
 const FALLBACK_GRADES = ["9", "10", "11", "12"];
 
@@ -44,7 +53,8 @@ const FALLBACK_GRADES = ["9", "10", "11", "12"];
 //would answer 403. It defaults to false: read-only is the safe side.
 function MaterialManager({
     classrooms = [],
-    canManage = false
+    canManage = false,
+    teacherMode = false
 }) {
     //the classroom enum arrives as 12, 11, 10, 9; a grade dropdown reads
     //naturally low to high
@@ -57,12 +67,96 @@ function MaterialManager({
             Number(first) - Number(second)
     );
 
+    //An admin uploads into the general catalogue. A teacher uploads into
+    //the courses they posted on My Activity, which are a separate set of
+    //Subject rows, so the two libraries never share a tab or a file.
+    const {
+        names: catalogueNames,
+        loading: catalogueLoading,
+        error: catalogueError
+    } = useSubjects();
+
+    const [teachingSubjects, setTeachingSubjects] =
+        useState([]);
+
+    const [teachingLoading, setTeachingLoading] =
+        useState(teacherMode);
+
+    const [teachingError, setTeachingError] =
+        useState("");
+
+    useEffect(() => {
+        if (!teacherMode) {
+            return undefined;
+        }
+
+        let cancelled = false;
+
+        //defer so the effect body performs no synchronous state update
+        const timeoutId = setTimeout(async () => {
+            setTeachingLoading(true);
+            setTeachingError("");
+
+            try {
+                const courses =
+                    await getTeachingSubjects();
+
+                if (!cancelled) {
+                    setTeachingSubjects(courses);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setTeachingError(
+                        err.message ||
+                            "Unable to load your courses"
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setTeachingLoading(false);
+                }
+            }
+        }, 0);
+
+        return () => {
+            cancelled = true;
+            clearTimeout(timeoutId);
+        };
+    }, [teacherMode]);
+
+    const subjectNames = teacherMode
+        ? teachingSubjects.map((course) => course.name)
+        : catalogueNames;
+
+    const subjectsLoading = teacherMode
+        ? teachingLoading
+        : catalogueLoading;
+
+    const subjectsError = teacherMode
+        ? teachingError
+        : catalogueError;
+
     //which library is open. Every request below is scoped to it, so the
     //upload form, the list and the reorder arrows all stay inside one
-    //subject and cannot disturb another.
-    const [subject, setSubject] = useState(
-        LESSON_SUBJECTS[0]
-    );
+    //subject and cannot disturb another. It starts empty and settles on the
+    //catalogue's first subject once that has loaded.
+    const [subject, setSubject] = useState("");
+
+    useEffect(() => {
+        if (
+            subject ||
+            subjectNames.length === 0
+        ) {
+            return;
+        }
+
+        //defer so the effect body performs no synchronous state update
+        const timeoutId = setTimeout(() => {
+            setSubject(subjectNames[0]);
+        }, 0);
+
+        return () => clearTimeout(timeoutId);
+    }, [subjectNames, subject]);
 
     const [materials, setMaterials] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -90,6 +184,10 @@ function MaterialManager({
     //the material being renamed, or null
     const [editing, setEditing] = useState(null);
 
+    //the material whose AI-detected sections are open, or null
+    const [managingSections, setManagingSections] =
+        useState(null);
+
     const [saving, setSaving] = useState(false);
 
     //the material awaiting delete confirmation, or null
@@ -105,6 +203,15 @@ function MaterialManager({
     const [readingId, setReadingId] = useState(null);
 
     const loadMaterials = useCallback(async () => {
+        //with no subject chosen yet (an empty catalogue, or the first load
+        //still settling) there is no library to ask for
+        if (!subject) {
+            setMaterials([]);
+            setLoading(false);
+
+            return;
+        }
+
         setLoading(true);
         setError("");
 
@@ -409,6 +516,13 @@ function MaterialManager({
         setEditing(material);
     };
 
+    //the section manager reads and writes its own list, so only the
+    //material it is working on is kept here
+    const openSections = (material) => {
+        setLibraryFeedback(null);
+        setManagingSections(material);
+    };
+
     //Rename or move one PDF. Returns the reason it was refused, or "" when
     //it worked, so the dialog can show the message in place.
     const handleSave = async (values) => {
@@ -593,12 +707,13 @@ function MaterialManager({
     };
 
     return (
-        <div className="space-y-8">
+        <div className="mat-admin-library-page">
 
-            {/* Subject picker: chooses which library the page works in */}
-            <div className="bg-gray-900 border border-gray-800 rounded-lg p-2 flex flex-wrap gap-2">
+            {/* Subject picker: chooses which library the page works in.
+                The tabs are the subjects from the catalogue. */}
+            <div className="crm-card mat-admin-subjects">
 
-                {LESSON_SUBJECTS.map((subjectOption) => {
+                {subjectNames.map((subjectOption) => {
                     const isActive =
                         subjectOption === subject;
 
@@ -612,10 +727,10 @@ function MaterialManager({
                                 )
                             }
                             aria-pressed={isActive}
-                            className={`flex-1 min-w-40 px-4 py-3 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
+                            className={`mat-admin-subject ${
                                 isActive
-                                    ? "bg-green-500 text-gray-950"
-                                    : "bg-gray-800 text-gray-300 hover:bg-gray-700"
+                                    ? "mat-admin-subject-active"
+                                    : "mat-admin-subject-idle"
                             }`}
                         >
                             {subjectOption}
@@ -626,7 +741,40 @@ function MaterialManager({
             </div>
 
 
-            {/* Coverage by grade */}
+            {/* Nothing to file lessons under yet: the catalogue has to have
+                at least one subject before there is a library to open. */}
+            {!subjectsLoading &&
+                !subjectsError &&
+                subjectNames.length === 0 && (
+                    <div className="crm-card crm-empty mat-admin-library-empty">
+                        <BookOpen
+                            size={46}
+                            className="crm-empty-icon"
+                        />
+
+                        <p>
+                            {teacherMode
+                                ? "No courses yet. Post a subject on My Activity, then upload its lesson PDFs here."
+                                : "No subjects yet. Create one on the Subjects page, then upload its lesson PDFs here."}
+                        </p>
+                    </div>
+                )}
+
+
+            {subjectsError && (
+                <div className="crm-card p-6">
+                    <p className="text-sm text-[var(--danger)]">
+                        {subjectsError}
+                    </p>
+                </div>
+            )}
+
+
+            {/* Coverage, upload panel and library: all scoped to the open
+                subject, so none of them appears until the catalogue has
+                settled on one. */}
+            {subject ? (
+            <>
             <GradeCoverage
                 subject={subject}
                 grades={grades}
@@ -650,22 +798,19 @@ function MaterialManager({
 
             {/* What a teacher sees in place of the upload form */}
             {!canManage && (
-                <div className="bg-gray-900 border border-gray-800 rounded-lg p-5 flex items-start gap-3 text-left">
+                <div className="mat-admin-teacher-note">
 
-                    <div className="p-2 bg-gray-800 rounded-lg shrink-0">
-                        <Lock
-                            size={18}
-                            className="text-gray-400"
-                        />
+                    <div className="mat-admin-teacher-icon">
+                        <Lock size={18} />
                     </div>
 
 
                     <div>
-                        <h2 className="text-lg font-bold text-white">
+                        <h2 className="crm-section-title">
                             Read-only library
                         </h2>
 
-                        <p className="text-sm text-gray-400 mt-1">
+                        <p className="crm-section-subtitle">
                             Open or preview any PDF below. A
                             photo you upload is stored as a PDF.
                             Uploading, reordering and deleting
@@ -678,17 +823,17 @@ function MaterialManager({
 
 
             {/* Library */}
-            <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+            <div className="crm-card overflow-hidden">
 
-                <div className="p-6 border-b border-gray-800 flex flex-wrap items-center justify-between gap-4">
+                <div className="crm-card-head mat-admin-library-head">
 
                     <div>
 
-                        <h2 className="text-xl font-bold text-white">
+                        <h2 className="crm-section-title">
                             {subject} PDF library
                         </h2>
 
-                        <p className="text-sm text-gray-400">
+                        <p className="crm-section-subtitle">
                             {visibleCount}{" "}
                             {visibleCount === 1
                                 ? "file"
@@ -723,10 +868,10 @@ function MaterialManager({
                 {libraryFeedback && (
                     <div
                         role="status"
-                        className={`px-6 py-3 text-sm border-b border-gray-800 ${
+                        className={`mat-admin-feedback ${
                             libraryFeedback.tone === "success"
-                                ? "text-green-400"
-                                : "text-red-400"
+                                ? "mat-admin-feedback-success"
+                                : "mat-admin-feedback-error"
                         }`}
                     >
                         {libraryFeedback.text}
@@ -735,11 +880,11 @@ function MaterialManager({
 
 
                 {loading ? (
-                    <div className="py-16 text-center text-gray-400">
+                    <div className="crm-empty mat-admin-library-empty">
 
                         <Loader2
                             size={26}
-                            className="mx-auto animate-spin mb-3"
+                            className="mx-auto mb-3 animate-spin"
                         />
 
                         Loading the library...
@@ -748,21 +893,21 @@ function MaterialManager({
                 ) : error ? (
                     <div className="p-6">
 
-                        <p className="text-sm text-red-400">
+                        <p className="text-sm text-[var(--danger)]">
                             {error}
                         </p>
 
                     </div>
 
                 ) : visibleSections.length === 0 ? (
-                    <div className="py-16 text-center">
+                    <div className="crm-empty mat-admin-library-empty">
 
                         <FileText
                             size={46}
-                            className="mx-auto text-gray-600 mb-4"
+                            className="crm-empty-icon"
                         />
 
-                        <p className="text-gray-400">
+                        <p className="text-[var(--text-soft)]">
                             {canManage
                                 ? "No PDFs here yet. Upload one above."
                                 : "No lesson PDFs have been added yet."}
@@ -771,7 +916,7 @@ function MaterialManager({
                     </div>
 
                 ) : (
-                    <div className="p-6 space-y-6">
+                    <div className="mat-admin-lesson-list">
 
                         {visibleSections.map((section) => (
                             <LessonSection
@@ -788,6 +933,7 @@ function MaterialManager({
                                 onEdit={openEditor}
                                 onDelete={handleDelete}
                                 onReread={handleReread}
+                                onSections={openSections}
                             />
                         ))}
 
@@ -795,6 +941,8 @@ function MaterialManager({
                 )}
 
             </div>
+            </>
+            ) : null}
 
 
             {/* Delete confirmation */}
@@ -804,6 +952,18 @@ function MaterialManager({
                     deleting={deleting}
                     onConfirm={confirmDelete}
                     onCancel={() => setPendingDelete(null)}
+                />
+            )}
+
+
+            {/* AI sections: rename, merge or re-scan one lesson */}
+            {canManage && managingSections && (
+                <SectionsManagerModal
+                    key={managingSections._id}
+                    material={managingSections}
+                    onClose={() =>
+                        setManagingSections(null)
+                    }
                 />
             )}
 

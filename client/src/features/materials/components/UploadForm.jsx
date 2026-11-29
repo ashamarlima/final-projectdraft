@@ -58,23 +58,27 @@ function UploadForm({
     };
 
     return (
-        <div className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+        <div className="crm-card mat-upload-card">
 
-            <div className="p-6 border-b border-gray-800 flex items-center gap-3">
+            <div className="crm-card-head mat-upload-head">
 
-                <div className="p-2 bg-green-500 rounded-lg">
-                    <Upload size={20} className="text-gray-950" />
-                </div>
+                <div className="flex items-center gap-3">
 
-                <div>
+                    <div className="mat-upload-icon">
+                        <Upload size={20} />
+                    </div>
 
-                    <h2 className="text-xl font-bold text-white">
-                        Upload a {subject} lesson PDF
-                    </h2>
+                    <div>
 
-                    <p className="text-sm text-gray-400">
-                        {subject} · PDF or image, up to 25MB
-                    </p>
+                        <h2 className="crm-section-title">
+                            Upload a {subject} lesson PDF
+                        </h2>
+
+                        <p className="crm-section-subtitle">
+                            {subject} · PDF or image, up to 25MB
+                        </p>
+
+                    </div>
 
                 </div>
 
@@ -84,11 +88,11 @@ function UploadForm({
             <form
                 ref={formRef}
                 onSubmit={handleSubmit}
-                className="p-6 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5 text-left"
+                className="grid grid-cols-1 gap-5 p-6 text-left md:grid-cols-2 xl:grid-cols-5"
             >
 
                 <div>
-                    <label className="block text-gray-300 font-medium mb-2">
+                    <label className="crm-label">
                         Title
                     </label>
 
@@ -98,20 +102,20 @@ function UploadForm({
                         type="text"
                         defaultValue=""
                         placeholder="Defaults to the file name"
-                        className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                        className="crm-input"
                     />
                 </div>
 
 
                 <div>
-                    <label className="block text-gray-300 font-medium mb-2">
+                    <label className="crm-label">
                         Grade *
                     </label>
 
                     <select
                         name="grade"
                         defaultValue="9"
-                        className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none cursor-pointer"
+                        className="crm-select"
                     >
                         {grades.map((grade) => (
                             <option key={grade} value={grade}>
@@ -123,7 +127,7 @@ function UploadForm({
 
 
                 <div>
-                    <label className="block text-gray-300 font-medium mb-2">
+                    <label className="crm-label">
                         Unit *
                     </label>
 
@@ -133,13 +137,13 @@ function UploadForm({
                         min="1"
                         max={MAX_UNIT}
                         defaultValue="1"
-                        className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                        className="crm-input"
                     />
                 </div>
 
 
                 <div>
-                    <label className="block text-gray-300 font-medium mb-2">
+                    <label className="crm-label">
                         Lesson *
                     </label>
 
@@ -149,13 +153,13 @@ function UploadForm({
                         min="1"
                         max={MAX_LESSON}
                         defaultValue="1"
-                        className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                        className="crm-input"
                     />
                 </div>
 
 
                 <div>
-                    <label className="block text-gray-300 font-medium mb-2">
+                    <label className="crm-label">
                         PDF or image file *
                     </label>
 
@@ -168,17 +172,17 @@ function UploadForm({
                         ref={fileInputRef}
                         type="file"
                         accept="application/pdf,.pdf,image/*,.png,.jpg,.jpeg,.webp,.avif,.heic,.heif,.gif,.tif,.tiff,.bmp"
-                        className="w-full px-3 py-2 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg file:mr-3 file:px-3 file:py-1 file:rounded-lg file:border-0 file:bg-green-500 file:text-gray-950 file:text-sm file:font-medium cursor-pointer"
+                        className="mat-upload-file"
                     />
                 </div>
 
 
-                <div className="md:col-span-2 xl:col-span-5 flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-4 md:col-span-2 xl:col-span-5">
 
                     <button
                         type="submit"
                         disabled={uploading}
-                        className="inline-flex items-center gap-2 px-5 py-2.5 bg-green-500 hover:bg-green-400 disabled:opacity-50 disabled:cursor-not-allowed text-gray-950 font-semibold rounded-lg transition-colors cursor-pointer"
+                        className="crm-btn crm-btn-primary"
                     >
                         {uploading ? (
                             <>
@@ -201,8 +205,8 @@ function UploadForm({
                         <p
                             className={`text-sm ${
                                 feedback.tone === "success"
-                                    ? "text-green-400"
-                                    : "text-red-400"
+                                    ? "text-emerald-600"
+                                    : "text-red-600"
                             }`}
                         >
                             {feedback.text}

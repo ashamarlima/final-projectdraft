@@ -30,6 +30,9 @@ const IGNORED_DIRS = new Set([
     'coverage'
 ]);
 
+//dot-directories like `.e2e/` are local scratch space (gitignored, may hold
+//token-bearing files and pulled-down browser profiles), not source tree
+
 //extensions Node will try for a path with no extension
 const EXTENSIONS = [
     '.js',
@@ -291,16 +294,20 @@ function resolveSpecifier(fromDirectory, specifier) {
 function walk(directory, onFile) {
     for (const entry of fs.readdirSync(directory, {
         withFileTypes: true
-    })) {
-        if (entry.isDirectory()) {
-            if (IGNORED_DIRS.has(entry.name)) {
+    })) {            if (
+                entry.isDirectory()
+            ) {
+                if (
+                    IGNORED_DIRS.has(entry.name) ||
+                    entry.name.startsWith('.')
+                ) {
+                    continue;
+                }
+
+                walk(path.join(directory, entry.name), onFile);
+
                 continue;
             }
-
-            walk(path.join(directory, entry.name), onFile);
-
-            continue;
-        }
 
         if (
             entry.isFile() &&

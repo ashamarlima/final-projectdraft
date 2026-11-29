@@ -3,7 +3,7 @@
 //Lowercase the email on every user account.
 //
 //An email is the login identifier, and it now normalises to lowercase as it
-//is written and as it is matched (see features/users/userModels.js), so
+//is written and as it is matched (see features/users/models/userModels.js), so
 //'Admin@Gmail.com' and 'admin@gmail.com' are one account. Rows written
 //before that setter existed hold whatever case was typed into the form,
 //which is why someone who typed their address in a different case than the
@@ -34,7 +34,7 @@ dotenv.config();
 
 const mongoose = require('mongoose');
 
-const User = require('../features/users/userModels');
+const User = require('../features/users/models/userModels');
 
 const DRY_RUN = process.argv.includes('--dry-run');
 

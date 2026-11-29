@@ -1,0 +1,220 @@
+/* Sign-in screen.
+ *
+ * A two-panel editorial cover: an ink-coloured introduction carrying the
+ * school's voice, and a paper form panel. No dark-SaaS card, no gradient,
+ * no glass.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    .auth-screen {
+        @apply flex min-h-screen items-center justify-center p-4 lg:p-8;
+        background: var(--bg);
+    }
+
+    .auth-frame {
+        @apply grid w-full max-w-[1060px] overflow-hidden rounded-[3px] border md:grid-cols-[1.05fr_0.95fr];
+        background: var(--surface);
+        border-color: var(--border-strong);
+        box-shadow: 0 24px 70px -34px rgba(30, 26, 21, 0.45);
+    }
+
+    /* ---- the ink introduction ---------------------------------------- */
+
+    .auth-intro {
+        @apply relative hidden min-h-[640px] flex-col justify-between p-12 md:flex lg:p-14;
+        background: var(--ink);
+        color: var(--ink-contrast);
+    }
+
+    .auth-intro::after {
+        content: "";
+        @apply pointer-events-none absolute inset-6 border;
+        border-color: rgba(247, 242, 231, 0.14);
+    }
+
+    .auth-brand {
+        @apply relative z-10 flex items-center gap-3;
+    }
+
+    .auth-mark {
+        @apply flex h-10 w-10 items-center justify-center rounded-[2px] border text-[13px] font-semibold tracking-[0.08em];
+        border-color: rgba(247, 242, 231, 0.55);
+        color: var(--ink-contrast);
+        font-family: var(--heading);
+    }
+
+    .auth-brand-name {
+        @apply text-[19px] tracking-[-0.01em];
+        font-family: var(--heading);
+        font-weight: 500;
+    }
+
+    .auth-intro-body {
+        @apply relative z-10 max-w-md py-12;
+    }
+
+    .auth-eyebrow {
+        @apply mb-5 text-[10px] font-semibold uppercase tracking-[0.2em];
+        color: #c9a9a2;
+    }
+
+    .auth-headline {
+        @apply text-[clamp(2.5rem,4.4vw,3.7rem)] leading-[1.02] tracking-[-0.035em];
+        color: var(--ink-contrast);
+        font-family: var(--heading);
+        font-weight: 500;
+    }
+
+    .auth-copy {
+        @apply mt-6 max-w-sm text-[14px] leading-7;
+        color: #bdb3a3;
+    }
+
+    .auth-intro-foot {
+        @apply relative z-10 flex items-center justify-between border-t pt-5 text-[10px] font-semibold uppercase tracking-[0.16em];
+        border-color: rgba(247, 242, 231, 0.18);
+        color: #9f9586;
+    }
+
+    /* ---- the paper form ---------------------------------------------- */
+
+    .auth-card {
+        @apply flex flex-col justify-center p-8 sm:p-10 lg:p-12;
+        background: var(--surface);
+    }
+
+    .auth-kicker {
+        @apply mb-4 text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: var(--accent);
+    }
+
+    .auth-title {
+        @apply text-[2.2rem] leading-none tracking-[-0.03em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+    }
+
+    .auth-subtitle {
+        @apply mb-8 mt-3 text-[13px] leading-6;
+        color: var(--text-soft);
+    }
+
+    .auth-error {
+        @apply mb-5 rounded-[2px] border px-4 py-3 text-[12px] leading-5;
+        background: var(--danger-soft);
+        border-color: #ddb8b3;
+        color: var(--danger);
+    }
+
+    .auth-field {
+        @apply relative mb-6;
+    }
+
+    .auth-field-last {
+        @apply relative mb-8;
+    }
+
+    .auth-label {
+        @apply mb-2 block text-[10px] font-semibold uppercase tracking-[0.12em];
+        color: var(--text-soft);
+    }
+
+    .auth-input {
+        @apply w-full rounded-[2px] border px-3.5 py-3 text-[13px] outline-none transition-colors;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .auth-input::placeholder {
+        color: var(--text-h);
+    }
+
+    .auth-input:focus {
+        border-color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    /* the student / teacher choice on the sign-up form */
+    .auth-role-grid {
+        @apply grid gap-2 sm:grid-cols-2;
+    }
+
+    .auth-role-option {
+        @apply cursor-pointer rounded-[2px] border px-3.5 py-3 text-left transition-colors;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text-soft);
+    }
+
+    .auth-role-option:hover {
+        border-color: var(--accent);
+    }
+
+    .auth-role-option-active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+    }
+
+    .auth-role-name {
+        @apply block text-[13px] font-semibold;
+        color: var(--text);
+    }
+
+    .auth-role-option-active .auth-role-name {
+        color: var(--accent-ink);
+    }
+
+    .auth-role-hint {
+        @apply mt-1 block text-[10px] leading-4;
+        color: var(--text-soft);
+    }
+
+    .auth-switch {
+        @apply cursor-pointer font-semibold underline decoration-1 underline-offset-2;
+        color: var(--accent);
+    }
+
+    .auth-switch:hover {
+        color: var(--accent-strong);
+    }
+
+    .auth-submit {
+        @apply flex w-full cursor-pointer items-center justify-center gap-2 rounded-[2px] px-4 py-3 text-[12px] font-semibold tracking-[0.03em] transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        background: var(--accent);
+        color: #fffaf2;
+    }
+
+    .auth-submit:hover {
+        background: var(--accent-strong);
+    }
+
+    .auth-note {
+        @apply mt-6 border-t pt-5 text-[10px] leading-5;
+        border-color: var(--border);
+        color: var(--text-h);
+    }
+
+    @media (max-width: 767px) {
+        .auth-frame {
+            max-width: 440px;
+            grid-template-columns: 1fr;
+        }
+
+        .auth-card {
+            @apply p-7;
+        }
+
+        .auth-title {
+            @apply text-[1.9rem];
+        }
+    }
+}

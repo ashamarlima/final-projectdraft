@@ -1,0 +1,286 @@
+/* Motion and shared student surfaces.
+ *
+ * The student pages use the same paper-and-ink language as the staff
+ * shell. This file owns the hero, bento cells, icon tiles, pills, buttons
+ * and progress bars those pages share. Motion is restrained to entry and
+ * progress; nothing lifts or changes colour under the pointer.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@utility focus-ring {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@layer components {
+
+    /* ---- hero ---------------------------------------------------------- */
+
+    .mv-hero {
+        @apply relative overflow-hidden rounded-[3px] px-6 py-7 sm:px-8;
+        background: var(--ink);
+        color: var(--ink-contrast);
+        border-left: 4px solid var(--accent);
+    }
+
+    .mv-hero-orb {
+        display: none;
+    }
+
+    .mv-hero-title {
+        @apply text-[clamp(2rem,3vw,2.75rem)] leading-[1.03] tracking-[-0.03em];
+        color: var(--ink-contrast);
+        font-family: var(--heading);
+        font-weight: 500;
+    }
+
+    .mv-hero-subtitle {
+        @apply mt-2 text-[13px] leading-6;
+        color: #bdb3a3;
+    }
+
+    /* the inset insight strip: a ruled box, not glass */
+    .mv-hero-insight {
+        @apply mt-6 flex items-center justify-between gap-4 rounded-[2px] border px-5 py-4;
+        background: transparent;
+        border-color: rgba(247, 242, 231, 0.2);
+        color: var(--ink-contrast);
+    }
+
+    .mv-hero-spark {
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border;
+        background: transparent;
+        border-color: rgba(247, 242, 231, 0.3);
+        color: var(--ink-contrast);
+    }
+
+    .mv-hero-spark::after {
+        display: none;
+    }
+
+    /* ---- cards ---------------------------------------------------------- */
+
+    .mv-card {
+        @apply rounded-[3px] border p-5;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .mv-icon-tile {
+        @apply flex h-10 w-10 shrink-0 items-center justify-center rounded-[2px] border;
+        background: transparent;
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .mv-pill {
+        @apply inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em];
+    }
+
+    .mv-pill-blue {
+        background: var(--accent-soft);
+        border-color: #d6bcb5;
+        color: var(--accent-ink);
+    }
+
+    .mv-pill-green {
+        background: var(--success-soft);
+        border-color: #b8c9b9;
+        color: var(--success);
+    }
+
+    .mv-pill-slate {
+        background: var(--surface-2);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    /* ---- bento grid ------------------------------------------------------ */
+
+    .mv-bento {
+        @apply grid grid-cols-1 gap-4 md:grid-cols-4;
+    }
+
+    .mv-cell {
+        @apply rounded-[3px] border p-5 sm:p-6;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .mv-cell .mv-icon-tile {
+        @apply transition-colors duration-150;
+    }
+
+    .mv-cell:hover .mv-icon-tile {
+        background: var(--accent-soft);
+        border-color: #d6bcb5;
+        color: var(--accent-ink);
+    }
+
+    .mv-cell-tinted {
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .mv-stat-value {
+        @apply mt-2 text-[2.6rem] leading-none tracking-[-0.03em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- buttons -------------------------------------------------------- */
+
+    .mv-btn {
+        @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-[2px] px-5 py-2.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        background: var(--accent);
+        color: #fffaf2;
+    }
+
+    .mv-btn:hover {
+        background: var(--accent-strong);
+    }
+
+    .mv-btn-soft {
+        @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-[2px] border px-4 py-2 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        background: transparent;
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .mv-btn-soft:hover {
+        background: var(--surface-2);
+    }
+
+    .mv-btn-ghost {
+        @apply inline-flex cursor-pointer select-none items-center justify-center gap-2 rounded-[2px] border px-4 py-2 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+        background: transparent;
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .mv-btn-ghost:hover {
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    /* ---- progress bar ---------------------------------------------------- */
+
+    .mv-bar {
+        @apply h-[4px] w-full overflow-hidden;
+        background: var(--surface-2);
+    }
+
+    .mv-bar-fill {
+        @apply h-full;
+        background: var(--accent);
+    }
+
+    /* ---- skeletons -------------------------------------------------------- */
+
+    .mv-skel {
+        @apply animate-pulse rounded-[2px];
+        background: var(--surface-2);
+    }
+
+    .mv-skel-card {
+        @apply space-y-3 rounded-[3px] border p-5;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .mv-skel-row {
+        @apply flex items-center gap-4 border-b px-6 py-4 last:border-b-0;
+        border-color: var(--border);
+    }
+
+    .mv-skel-title {
+        @apply h-9 w-3/5 rounded-[2px];
+    }
+
+    .mv-skel-chip {
+        @apply h-4 w-2/5 rounded-[2px];
+    }
+
+    .mv-skel-line {
+        @apply h-3.5 w-full rounded-[2px];
+    }
+
+    .mv-skel-line-short {
+        @apply h-3.5 w-2/3 rounded-[2px];
+    }
+
+    .mv-skel-avatar {
+        @apply h-11 w-11 shrink-0 rounded-full;
+    }
+
+    .mv-skel-badge {
+        @apply h-6 w-14 shrink-0 rounded-[2px];
+    }
+
+    /* ---- AI shimmer -------------------------------------------------------- */
+
+    .mv-ai-shimmer {
+        position: relative;
+        overflow: hidden;
+        background:
+            linear-gradient(
+                100deg,
+                var(--surface-2) 0%,
+                var(--surface-2) 40%,
+                var(--accent-soft) 50%,
+                var(--surface-2) 60%,
+                var(--surface-2) 100%
+            );
+        background-size: 200% 100%;
+        animation: mv-shimmer-sweep 1.8s linear infinite;
+    }
+
+    .mv-ai-glow {
+        box-shadow: inset 3px 0 0 var(--accent);
+        animation: none;
+    }
+
+    @keyframes mv-shimmer-sweep {
+        0% {
+            background-position: 200% 0;
+        }
+
+        100% {
+            background-position: -200% 0;
+        }
+    }
+
+    .mv-input {
+        @apply w-full rounded-[2px] border px-4 py-2.5 outline-none transition-colors;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .mv-input::placeholder {
+        color: var(--text-h);
+    }
+
+    .mv-input:focus {
+        border-color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

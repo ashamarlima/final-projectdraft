@@ -16,16 +16,18 @@ Two independent applications in one repository, talking over `/api/v1`:
 | | Stack | Role |
 |---|---|---|
 | `client/` | Vite, React 19, React Router 7, Tailwind 4, axios | the browser app |
-| `server/` | Express 5, Mongoose 9, Gemini, Supabase Storage | the API |
+| `server/` | Express 5, Mongoose 9, Gemini, MongoDB GridFS | the API |
 
 A school study platform. Admins and teachers manage users, classes and a
 library of lesson PDFs; students read those lessons and study with an AI
 assistant, their own notes, quizzes, and XP levelling.
 
-Roughly **7,900 lines of server source against 10,900 lines of tests** (250
-server tests, 34 client tests). The tests are not an afterthought — they are
-the most detailed documentation in the repo, and the **Testing** section at
-the end explains how to read them.
+Roughly **7,900 lines of server source**. The test suite currently covers
+the newest slices — the subject catalogue, the client subject page, the
+chat's thumbnail helper and the shared markdown renderer — with 20 server
+tests and 25 client tests; the older suites have been removed on purpose,
+and the **Testing** section at the end explains the pattern they followed
+and any new suite should keep.
 
 ---
 
@@ -33,16 +35,22 @@ the end explains how to read them.
 
 **1. Vertical slices, not layers.**
 
-`server/features/<name>/` holds one feature's routes, controllers and models
-*together*:
+`server/features/<name>/` holds one feature's models, controllers and routes
+*together*, each in its own folder:
 
 ```
 features/materials/   materials: the lesson PDF library
-  materialRoutes.js       the endpoint table
-  materialControllers.js  the behaviour
-  materialAiControllers.js the lesson AI assistant
-  LessonMaterial.js       the schema and its indexes
+  models/LessonMaterial.js              the schema and its indexes
+  controllers/materialControllers.js    the behaviour
+  controllers/materialAiControllers.js  the lesson AI assistant
+  routes/materialRoutes.js              the endpoint table
 ```
+
+Every server feature has the same three folders (`models/`, `controllers`,
+`routes/`), so "where is the class model" has one answer: in the `users`
+feature, under `models/`. Feature-local helpers that are neither (`chat`'s
+`gradeAdvice.js` and `videoThumbnail.js`, for example) stay at the feature
+root.
 
 The client mirrors it exactly (`client/src/features/materials/`). To
 understand "notes", you read two folders, not fifteen. Adding a feature
@@ -134,13 +142,20 @@ the real detail going to the log.
 |       +-- shared/
 |       |   +-- api/apiClient.js     the one axios instance
 |       |   +-- form/readFormValues.js  reads a form into a plain object
+|       |   +-- storage/studySessionCache.js  per-tab flashcards/quiz cache
+|       |   +-- pop-up-notification/  the change-class confirmation dialog
 |       +-- features/
+|       |   +-- dashboard/          the admin overview landing page
 |       |   +-- users/               Login, UserManagementPage, ClassManagement
 |       |   +-- materials/           the admin lesson library (+ components/)
+|       |   +-- subjects/            the subject catalogue (+ components/)
+|       |   |                        and useSubjects(), the one place pages
+|       |   |                        read which subjects exist
 |       |   +-- student/             the student shell and its pages
 |       |   +-- notes/               notes, flashcards, quiz UI
 |       |   +-- quizzes/             quizzesAPI
 |       |   +-- ai/                  StudentAIChat, VideoPlayerModal
+|       |   +-- videos/              the admin Video Insights page
 |       +-- test/setup.js            jest-dom matchers for Vitest
 |
 +-- server/                          the API (Express 5)
@@ -151,24 +166,31 @@ the real detail going to the log.
     +-- shared/                      cross-cutting; never imports features/
     |   +-- authMiddleware.js        cookie session, protect(), allowRoles()
     |   +-- rateLimit.js             loginLimiter, aiLimiter
-    |   +-- storage/                 driver interface + local/supabase + signing
+    |   +-- storage/                 driver interface + mongodb/local + signing
     |   +-- ai.js                    every Gemini call goes through here
+    |   +-- textSlices.js            paragraph/sentence slicing for the study tools
+    |   +-- studyQuestions.js        negative history: clean and filter asked questions
     |   +-- images.js, pdf.js        byte sniffing, image->PDF, text extraction
     |   +-- uploadMiddleware.js      multer in memory + per-route limits
     |   +-- xp.js                    levels and XP rules (dependency-free)
     +-- features/
     |   +-- users/                   auth, user CRUD, classes, grades, XP
+    |   +-- subjects/                the subject catalogue: which subjects
+    |   |                            exist, and what each term covers
     |   +-- materials/               the lesson PDF library (deepest slice)
     |   +-- notes/                   student notes + their AI assistant
-    |   +-- quizzes/                 attempts, server-side grading, XP
-    |   +-- videos/                  watch-time tracking -> XP
+    |   +-- quizzes/                 attempts, server-side grading, XP    |   +-- videos/                   watch-time tracking -> XP, and the
+    |   |                            admin insight over it
+    |   +-- notifications/           the online-class meetings the AI
+    |   |                            detects in the class chat, and the
+    |   |                            bell that shows them
     |   +-- chat/                    the student AI chat
     +-- scripts/                     one-shot maintenance, run via npm scripts
 ```
 
-Where features keep their tests: next to the code they cover, as
-`<name>.test.js` (server, run by `node --test`) or `<Name>.test.jsx`
-(client, run by Vitest).
+Where features keep their tests: next to the code they cover, in the same
+model/controller/route folder, as `<name>.test.js` (server, run by
+`node --test`) or `<Name>.test.jsx` (client, run by Vitest).
 
 ---
 
@@ -183,7 +205,7 @@ Read these in order. About an hour, and everything later is easier for it.
 | 1 | `server/server.js` | The boot sequence in ~70 lines: every required env var is checked and `process.exit(1)`s *before* Mongo is contacted, so a misconfigured deploy fails loudly at start instead of at the first request. |
 | 2 | `server/app.js` | Middleware *order* is the lesson. Note the comments on the two helmet defaults that had to be relaxed, and read the error handler at the bottom — it is the contract the whole server obeys. |
 | 3 | `server/shared/authMiddleware.js` | The complete session story in one file: httpOnly cookie, `SameSite`/`Secure` chosen per environment, `protect()`, `allowRoles()`. |
-| 4 | `server/features/users/userRoutes.js` | Read as a **template**, not as users code. Every other routes file is the same table of (path, guards, controller) — and the ordering comments explain why routes are declared in the order they are. |
+| 4 | `server/features/users/routes/userRoutes.js` | Read as a **template**, not as users code. Every other routes file is the same table of (path, guards, controller) — and the ordering comments explain why routes are declared in the order they are. |
 | 5 | `client/src/main.jsx` | Ten lines: React root, `BrowserRouter`, `App`. |
 | 6 | `client/src/App.jsx` | The auth gate: it reads a cached user out of localStorage for the first paint, then asks the server, because the real session token is in an httpOnly cookie that JavaScript cannot read. Also the role split: students get their own shell. |
 
@@ -212,7 +234,7 @@ multer (memory) -> looksLikePdf (byte sniffing, not the declared type)
   -> later: a signed URL opened in an iframe
 ```
 
-Open `server/features/materials/materialControllers.js` beside these notes
+Open `server/features/materials/controllers/materialControllers.js` beside these notes
 for that one; `createMaterial` is where it all meets.
 
 ### Phase 3 — Feature slices, easiest first
@@ -233,9 +255,11 @@ for that one; `createMaterial` is where it all meets.
 ### Phase 5 — the tests as documentation
 
 Read the test file for a controller immediately after the controller. The
-suites are written as specifications with prose comments, and
-`server/features/materials/materials.test.js` (2,578 lines) doubles as the
-full description of the upload path.
+suites are written as specifications with prose comments: each `test()`
+states the behaviour it pins down, and the suite boots the real Express
+app and drives it with `fetch`. The subject catalogue's server suite and
+the client `SubjectsPage.test.jsx` are the cleanest current examples of
+the shape.
 
 ---
 
@@ -284,13 +308,18 @@ designed.
 
 ## Two naming quirks, so they do not confuse you
 
-**Subjects are named three different ways.** The lesson library enum is
-`English / Math / Natural Sciences`. The student shell shows `Mathematics /
-Science / English`. The user schema's grade columns are `Math / Literature /
-Science`. The mapping between them lives in
-`client/src/features/materials/subjects.js` — read its comments *before*
-grepping for a subject name, or you will conclude something is broken when
-it is deliberate.
+**A subject has one name, and the catalogue owns it.** This used to be the
+confusing one: the lesson library hard-coded `English / Math / Natural
+Sciences`, the student shell showed `Mathematics / Science / English`, and
+the user schema's grade columns were `Math / Literature / Science`, with a
+mapping between them in `client/src/features/materials/subjects.js`. There
+is no mapping now. The `subjects` collection is the single identity: a
+grade stores the catalogue's name, the library stores it, the student
+sidebar and Learn page read it, and pages get the list through
+`useSubjects()`. Adding a subject on the Subjects page is all it takes for
+it to appear in every one of them. `materials/subjects.js` is left holding
+only `MAX_UNIT` / `MAX_LESSON`, which are structural rather than subject
+data.
 
 **The two shells use different navigation.** Admin and teacher pages are
 switched by React state in `App.jsx` (no router). Students get real routing:
@@ -315,8 +344,9 @@ npm run dev               # http://localhost:5173, proxying /api to :5000
 
 For experimenting safely:
 
-- **`STORAGE_DRIVER=local`** writes files to `server/storage/` and needs no
-  account (`supabase` is what `.env.example` defaults to).
+- **`STORAGE_DRIVER=local`** writes files to `server/storage/` instead of
+  the default (`mongodb`, which keeps lesson PDFs in GridFS in the same
+  database).
 - **`RATE_LIMIT_DISABLED=true`** while driving the API by hand, so a script
   loop does not have to sit out a window.
 - **`npm run seed`** creates the first admin and prints a randomly generated

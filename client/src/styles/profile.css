@@ -1,0 +1,562 @@
+/* Profile page.
+ *
+ * The admin/teacher and student profile pages share one markup shape: a
+ * wide banner header (gradient wave, large rounded portrait, the name with
+ * a check dot, dark + outline actions, a stat column row), then the role's
+ * own section below -- a Classes / About tab bar for a student, plain
+ * account fields for staff. They share one set of named classes here
+ * instead of repeating the same Tailwind bundle twice.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- page scaffold ---------------------------------------------- */
+
+    .profile-page {
+        @apply space-y-6;
+    }
+
+    .profile-title {
+        @apply text-2xl font-bold text-[var(--text)];
+    }
+
+    .profile-subtitle {
+        @apply mt-1 text-sm text-[var(--text-h)];
+    }
+
+    /* ---- profile banner ----------------------------------------------
+     *
+     * One social-profile header for every role: a wide cover, a circular
+     * portrait riding over its lower edge, the name with a verified check,
+     * the handle, a short bio, location and join date, and the account's
+     * counts. The staff variant only changes the cover tint.
+     */
+
+    .profile-banner {
+        @apply relative overflow-hidden rounded-[3px] border border-[var(--border)] bg-[var(--surface)] ;
+    }
+
+    /* The background is a real band, tall enough that a posted photo reads
+       as a picture rather than a strip. */
+    .profile-banner-cover {
+        @apply relative h-52 overflow-hidden bg-[var(--surface-2)] sm:h-64 lg:h-72;
+    }
+
+    .profile-banner-cover-img {
+        @apply absolute inset-0 h-full w-full object-cover;
+    }
+
+    /* View / Post, shown while the cover is hovered or focused. A phone
+       has no hover, so the media query below keeps them visible there. */
+    .profile-banner-cover-actions {
+        @apply absolute inset-0 z-10 flex items-center justify-center gap-3;
+        background: rgba(44, 41, 35, 0.34);
+        opacity: 0;
+        transition: opacity 0.2s ease;
+    }
+
+    .profile-banner-cover:hover .profile-banner-cover-actions,
+    .profile-banner-cover:focus-within .profile-banner-cover-actions {
+        opacity: 1;
+    }
+
+    .profile-cover-btn {
+        @apply inline-flex cursor-pointer items-center gap-1.5 rounded-[2px] border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text)] transition-colors hover:bg-[var(--surface)] disabled:cursor-default disabled:opacity-60;
+    }
+
+    @media (hover: none) {
+        .profile-banner-cover-actions {
+            @apply items-end justify-end p-3;
+            background: transparent;
+            opacity: 1;
+        }
+    }
+
+    /* the posted background, opened full size */
+    .profile-cover-viewer {
+        @apply fixed inset-0 z-[200] flex items-center justify-center p-4;
+        background: rgba(31, 27, 22, 0.88);
+    }
+
+    .profile-cover-viewer img {
+        @apply max-h-full max-w-full object-contain;
+        border-radius: 2px;
+        
+    }
+
+    .profile-cover-viewer-close {
+        @apply absolute right-4 top-4 flex h-10 w-10 cursor-pointer items-center justify-center rounded-[2px] bg-[var(--surface)] text-[var(--text-soft)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)];
+    }
+
+    .profile-cover-viewer-empty {
+        @apply text-sm text-white/80;
+    }
+
+    .profile-banner-cover-staff {
+        background: var(--surface-2);
+    }
+
+    .profile-banner-body {
+        @apply relative px-5 pb-6 sm:px-8 sm:pb-8;
+    }
+
+    .profile-banner-top {
+        @apply relative z-10 -mt-14 flex flex-wrap items-end justify-between gap-3 sm:-mt-20;
+    }
+
+    /* the circular portrait, with the picture clipped inside it */
+    .profile-banner-portrait {
+        @apply relative h-28 w-28 shrink-0 overflow-visible rounded-full bg-[var(--accent-soft)] text-[var(--text-h)] sm:h-36 sm:w-36;
+    }
+
+    .profile-banner-img-wrap {
+        @apply h-full w-full overflow-hidden rounded-full border-4 border-[var(--surface)] bg-[var(--accent-soft)];
+    }
+
+    .profile-banner-portrait-img {
+        @apply h-full w-full object-cover;
+    }
+
+    .profile-banner-camera {
+        @apply absolute bottom-0 right-0 z-10 cursor-pointer rounded-[2px] border-2 border-[var(--surface)] bg-[var(--ink)] p-2 text-white transition-colors hover:bg-[var(--accent-strong)] disabled:opacity-50;
+    }
+
+    .profile-banner-actions {
+        @apply ml-auto flex flex-wrap items-center justify-end gap-2 pb-1;
+    }
+
+    .profile-banner-info {
+        @apply mt-3 min-w-0 max-w-3xl;
+    }
+
+    .profile-banner-name-row {
+        @apply flex items-center gap-2;
+    }
+
+    .profile-banner-name {
+        @apply text-2xl font-bold tracking-tight text-[var(--text)] sm:text-3xl;
+    }
+
+    /* the blue check dot of the reference */
+    .profile-banner-check {
+        @apply flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-white;
+    }
+
+    .profile-banner-handle {
+        @apply mt-0.5 text-sm font-medium text-[var(--text-h)];
+    }
+
+    .profile-banner-bio {
+        @apply mt-2 max-w-2xl text-sm leading-6 text-[var(--text-soft)];
+    }
+
+    .profile-banner-meta {
+        @apply mt-3 flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 text-sm text-[var(--text-h)];
+    }
+
+    .profile-banner-meta > span {
+        @apply inline-flex min-w-0 items-center gap-1.5;
+    }
+
+    .profile-banner-counts {
+        @apply mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--text-h)];
+    }
+
+    .profile-banner-counts strong {
+        @apply font-bold text-[var(--text)];
+    }
+
+    /* main action: the school's blue gradient */
+    .profile-banner-btn {
+        @apply cursor-pointer rounded-[2px] bg-[var(--accent)] px-5 py-2.5 text-sm font-semibold text-white  transition-all   disabled:opacity-50;
+    }
+
+    /* secondary action: the outlined button of the reference */
+    .profile-banner-btn-outline {
+        @apply cursor-pointer rounded-[2px] border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-2 text-sm font-semibold text-[var(--text-soft)] transition-colors hover:border-[var(--accent)] hover:bg-[var(--accent-soft)] disabled:opacity-50;
+    }
+
+    /* the quiet remove link for when a picture exists */
+    .profile-banner-link-danger {
+        @apply flex cursor-pointer items-center gap-1 rounded-[2px] px-2 py-1 text-xs font-medium text-[var(--danger)] hover:bg-[var(--danger-soft)] hover:underline disabled:opacity-50;
+    }
+
+    .profile-banner-message {
+        @apply mt-3 text-xs;
+    }
+
+    .profile-banner-message-error {
+        @apply text-[var(--danger)];
+    }
+
+    .profile-banner-message-ok {
+        @apply text-[var(--moss)];
+    }
+
+    /* ---- own-profile edit dialog ------------------------------------- */
+
+    .profile-edit-overlay {
+        @apply p-3 sm:p-4;
+    }
+
+    .profile-edit-modal {
+        @apply w-full rounded-[3px];
+        width: min(30rem, 100%);
+        max-height: min(92vh, 820px);
+        max-height: min(92dvh, 820px);
+    }
+
+    @media (max-width: 639px) {
+        .profile-edit-overlay {
+            padding: 0;
+        }
+
+        .profile-edit-modal {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border: 0;
+            border-radius: 0;
+        }
+    }
+
+    /* ---- member detail dialog ----------------------------------------
+     *
+     * The same profile format at dialog scale. On a phone it becomes a
+     * full-screen profile so the cover and identity are not squeezed into
+     * a small card.
+     */
+
+    .profile-detail-overlay {
+        @apply p-3 sm:p-4;
+    }
+
+    /* most of the screen on a desktop and tablet, whatever the content --
+       the head and identity stay put while the body scrolls */
+    .profile-detail-modal {
+        @apply flex w-full flex-col overflow-hidden rounded-[3px] border border-[var(--border)] bg-[var(--surface)];
+        width: min(60rem, 94vw);
+        height: min(88vh, 54rem);
+        height: min(88dvh, 54rem);
+        max-height: min(92vh, 54rem);
+        max-height: min(92dvh, 54rem);
+        box-shadow: none;
+    }
+
+    .profile-detail-cover {
+        @apply relative h-36 shrink-0 overflow-hidden bg-[var(--surface-2)] sm:h-44;
+    }
+
+    .profile-detail-cover-img {
+        @apply absolute inset-0 h-full w-full object-cover;
+    }
+
+    .profile-detail-cover-staff {
+        background: var(--surface-2);
+    }
+
+    .profile-detail-close {
+        @apply absolute right-3 top-3 z-10 flex h-9 w-9 cursor-pointer items-center justify-center rounded-[2px] bg-[var(--surface)] text-[var(--text-h)]  transition-colors hover:bg-[var(--surface)] hover:text-[var(--text)];
+    }
+
+    .profile-detail-body {
+        @apply min-h-0 flex-1 overflow-y-auto px-5 pb-6 sm:px-6;
+    }
+
+    .profile-detail-top {
+        @apply relative z-10 -mt-14 flex items-end justify-between gap-3;
+    }
+
+    .profile-detail-avatar {
+        @apply h-28 w-28 shrink-0 overflow-hidden rounded-full border-4 border-[var(--surface)] bg-[var(--accent-soft)] text-[var(--text-h)] ;
+    }
+
+    .profile-detail-info {
+        @apply mt-3;
+    }
+
+    .profile-detail-name-row {
+        @apply flex items-center gap-2;
+    }
+
+    .profile-detail-name {
+        @apply truncate text-xl font-bold tracking-tight text-[var(--text)];
+    }
+
+    .profile-detail-handle {
+        @apply mt-0.5 text-sm font-medium text-[var(--text-h)];
+    }
+
+    .profile-detail-role {
+        @apply mt-2 text-sm leading-6 text-[var(--text-soft)];
+    }
+
+    .profile-detail-meta {
+        @apply mt-4 flex flex-col gap-2 text-sm text-[var(--text-h)] sm:flex-row sm:flex-wrap sm:gap-x-4;
+    }
+
+    .profile-detail-meta > span {
+        @apply inline-flex min-w-0 items-center gap-1.5;
+    }
+
+    .profile-detail-facts {
+        @apply mt-5 flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--border)] pt-4 text-sm text-[var(--text-h)];
+    }
+
+    .profile-detail-facts strong {
+        @apply font-bold text-[var(--text)];
+    }
+
+    /* the profile hero's stats inside the detail window: level, xp, classes */
+    .profile-detail-stats {
+        @apply mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-[var(--text-h)];
+    }
+
+    .profile-detail-stats strong {
+        @apply font-bold text-[var(--text)];
+    }
+
+    /* the profile page's sections, mirrored inside the detail window */
+    .profile-detail-section {
+        @apply mt-5 border-t border-[var(--border)] pt-4;
+    }
+
+    .profile-detail-section-head {
+        @apply mb-3 flex items-center justify-between gap-3;
+    }
+
+    .profile-detail-section-title {
+        @apply text-sm font-semibold text-[var(--text)];
+    }
+
+    .profile-detail-empty {
+        @apply rounded-[2px] border border-[var(--border)] bg-[var(--surface-2)] p-4 text-center text-[12px] text-[var(--text-soft)];
+    }
+
+    .profile-detail-private {
+        @apply mt-4 rounded-[2px] bg-[var(--surface-2)] px-3 py-2 text-xs text-[var(--text-h)];
+    }
+
+    .profile-detail-form {
+        @apply mt-5 space-y-3 rounded-[3px] bg-[var(--surface-2)] p-4;
+    }
+
+    .profile-detail-saved {
+        @apply mt-3 text-xs text-[var(--moss)];
+    }
+
+    /* ---- poster profile dialog ---------------------------------------
+     *
+     * Opened from a dashboard card's "Posted by" pill, this is a reading
+     * surface rather than a peek: most of the viewport on a desktop and
+     * the whole screen on a phone, with its own scrolling column.
+     */
+
+    .profile-poster-modal {
+        width: min(68rem, 94vw);
+        height: min(90vh, 58rem);
+        max-height: min(92vh, 58rem);
+    }
+
+    .profile-poster-cover {
+        height: 13rem;
+    }
+
+    .profile-poster-cover-img {
+        @apply absolute inset-0 h-full w-full object-cover;
+    }
+
+    .profile-poster-body {
+        @apply px-5 pb-8 sm:px-10;
+    }
+
+    /* the identity sits under the cover, so the background is never
+       hidden behind the portrait */
+    .profile-poster-identity {
+        @apply mt-5 flex items-center gap-4 sm:gap-5;
+    }
+
+    .profile-poster-avatar {
+        @apply h-20 w-20 shrink-0 overflow-hidden rounded-full border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-h)];
+    }
+
+    .profile-poster-identity .profile-detail-name {
+        @apply text-2xl;
+    }
+
+    /* ---- poster profile dialog: what the teacher has posted ---------- */
+
+    .profile-poster-loading {
+        @apply mt-4 flex items-center gap-2 text-xs text-[var(--text-h)];
+    }
+
+    .profile-poster-section {
+        @apply mt-5 border-t border-[var(--border)] pt-4;
+    }
+
+    .profile-poster-section-head {
+        @apply flex items-center justify-between gap-3;
+    }
+
+    .profile-poster-section-title {
+        @apply flex items-center gap-1.5 text-sm font-bold text-[var(--text)];
+    }
+
+    .profile-poster-count {
+        @apply rounded-[2px] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)];
+    }
+
+    .profile-poster-list {
+        @apply mt-3 space-y-2;
+    }
+
+    .profile-poster-item {
+        @apply rounded-[2px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2.5;
+    }
+
+    .profile-poster-item-title {
+        @apply truncate text-sm font-semibold text-[var(--text)];
+    }
+
+    .profile-poster-item-meta {
+        @apply mt-0.5 text-xs leading-5 text-[var(--text-h)];
+    }
+
+    .profile-poster-item-meta svg {
+        @apply mr-1 inline-block align-[-2px];
+    }
+
+    .profile-poster-none {
+        @apply mt-3 rounded-[2px] border border-dashed border-[var(--border)] px-3 py-4 text-center text-xs text-[var(--text-h)];
+    }
+
+    /* ---- teacher profile: the Posted section ------------------------- */
+
+    /* the teacher's own posts: the event shelf stacked above the course
+       rows, so a mini card has room to be the featured card's shape */
+    .profile-posted-grid {
+        @apply mt-4 grid grid-cols-1 gap-6;
+    }
+
+    .profile-posted-mini {
+        @apply mt-3 grid gap-4;
+        grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+    }
+
+    .profile-posted-heading {
+        @apply flex items-center gap-1.5 text-sm font-bold text-[var(--text)];
+    }
+
+    .profile-posted-heading span {
+        @apply rounded-[2px] bg-[var(--accent-soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-ink)];
+    }
+
+    @media (max-width: 639px) {
+        .profile-detail-overlay {
+            padding: 0;
+        }
+
+        .profile-detail-modal {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border: 0;
+            border-radius: 0;
+        }
+    }
+
+    /* ---- tab bar (student profile: Classes / About) ------------------ */
+
+    .profile-tabs {
+        @apply flex items-center gap-6 border-b border-[var(--border)] bg-[var(--surface)] px-2;
+    }
+
+    .profile-tab {
+        @apply -mb-px cursor-pointer border-b-2 border-transparent pb-3 pt-2 text-sm font-semibold text-[var(--text-h)] transition-colors hover:text-[var(--text)];
+    }
+
+    .profile-tab-active {
+        @apply border-[var(--accent)] text-[var(--text)];
+    }
+
+    .profile-tab-count {
+        @apply ml-1.5 text-xs font-normal text-[var(--text-h)];
+    }
+
+    /* ---- account fields (the About tab / staff page) ----------------- */
+
+    .profile-grid {
+        @apply mt-1 grid grid-cols-1 gap-4 md:grid-cols-2;
+    }
+
+    .profile-field {
+        @apply rounded-[2px] bg-[var(--surface-2)] p-4;
+    }
+
+    .profile-field-label {
+        @apply flex items-center gap-2 text-sm text-[var(--text-h)];
+    }
+
+    .profile-field-value {
+        @apply mt-2 text-sm font-medium text-[var(--text)];
+    }
+
+    /* an email is long and has no spaces to break on */
+    .profile-field-value-break {
+        @apply break-all;
+    }
+
+    /* ---- the assigned-classrooms section (student profile) ---------- */
+
+    .profile-section-head {
+        @apply mt-2 flex items-start justify-between gap-4;
+    }
+
+    .profile-section-title {
+        @apply text-lg font-bold text-[var(--text)];
+    }
+
+    .profile-section-sub {
+        @apply mt-1 text-sm text-[var(--text-h)];
+    }
+
+    .profile-class-section {
+        @apply rounded-[3px] border border-[var(--border)] bg-[var(--surface)] p-6 ;
+    }
+
+    .profile-class-count {
+        @apply rounded-[2px] bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent-ink)];
+    }
+
+    .profile-class-grid {
+        @apply mt-4 grid grid-cols-1 gap-4 md:grid-cols-2;
+    }
+
+    /*the class card fills with the same light top-down tint the Users
+      page's stat sections take on hover, in the blue the card's icon
+      already reads*/
+    .profile-class-card {
+        @apply flex items-center gap-4 rounded-[3px] border border-[var(--border)] bg-[var(--surface)] p-4  transition-all hover:border-[var(--accent)] ;
+    }
+
+    .profile-class-icon {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-[2px] bg-[var(--accent-soft)] text-[var(--accent-ink)];
+    }
+
+    .profile-class-name {
+        @apply truncate font-semibold text-[var(--text)];
+    }
+
+    .profile-class-meta {
+        @apply mt-0.5 truncate text-xs text-[var(--text-h)];
+    }
+}

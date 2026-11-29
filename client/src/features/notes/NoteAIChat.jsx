@@ -5,6 +5,8 @@ import {
   Send
 } from "lucide-react";
 import { askQuestion } from "./notesAPI";
+import AiMarkdown
+    from "../../shared/markdown/AiMarkdown";
 
 function NoteAIChat({ note }) {
   const [messages, setMessages] = useState([]);
@@ -72,20 +74,20 @@ function NoteAIChat({ note }) {
     <div className="space-y-4">
 
       {/* Messages */}
-      <div className="min-h-64 max-h-[420px] overflow-y-auto bg-white border border-gray-200 rounded-2xl p-5 space-y-4">
+      <div className="note-chat-log">
 
         {messages.length === 0 && !loading && (
-          <div className="text-center py-12">
+          <div className="note-chat-empty">
             <Bot
               size={38}
-              className="mx-auto text-gray-300 mb-3"
+              className="note-panel-icon"
             />
 
-            <p className="text-gray-600">
+            <p className="note-panel-text">
               Ask anything about this note.
             </p>
 
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="stu-hint mt-1">
               Answers use the note when possible and
               fall back to general knowledge.
             </p>
@@ -97,27 +99,28 @@ function NoteAIChat({ note }) {
             key={index}
             className={
               chatMessage.role === "student"
-                ? "flex justify-end"
-                : "flex justify-start"
+                ? "note-chat-row note-chat-row-student"
+                : "note-chat-row note-chat-row-assistant"
             }
           >
             <div
               className={
                 chatMessage.role === "student"
-                  ? "max-w-xl bg-blue-500 text-white rounded-2xl rounded-br-sm px-4 py-3"
-                  : "max-w-xl bg-gray-100 text-gray-800 rounded-2xl rounded-bl-sm px-4 py-3"
+                  ? "note-chat-bubble note-chat-bubble-student"
+                  : "note-chat-bubble note-chat-bubble-assistant"
               }
             >
-              <p className="text-sm leading-6 whitespace-pre-line">
-                {chatMessage.content}
-              </p>
+              <AiMarkdown
+                className="note-chat-text"
+                text={chatMessage.content}
+              />
             </div>
           </div>
         ))}
 
         {loading && (
-          <div className="flex justify-start">
-            <div className="bg-gray-100 text-gray-500 rounded-2xl rounded-bl-sm px-4 py-3 flex items-center gap-2">
+          <div className="note-chat-row note-chat-row-assistant">
+            <div className="note-chat-typing">
               <Loader2
                 size={15}
                 className="animate-spin"
@@ -131,7 +134,7 @@ function NoteAIChat({ note }) {
         )}
 
         {error && (
-          <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3">
+          <div className="stu-alert-error">
             <p className="text-sm">{error}</p>
           </div>
         )}
@@ -142,7 +145,7 @@ function NoteAIChat({ note }) {
       {/* Input */}
       <form
         onSubmit={handleSubmit}
-        className="flex gap-3"
+        className="note-chat-form"
       >
         <input
           ref={inputRef}
@@ -152,13 +155,13 @@ function NoteAIChat({ note }) {
           maxLength={1000}
           disabled={loading}
           required
-          className="flex-1 bg-white border border-gray-300 text-gray-800 rounded-xl px-4 py-3 outline-none focus:border-blue-500 disabled:opacity-60"
+          className="note-chat-input"
         />
 
         <button
           type="submit"
           disabled={loading}
-          className="inline-flex items-center gap-2 px-5 py-3 bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold rounded-xl cursor-pointer transition-colors"
+          className="note-chat-send"
         >
           <Send size={16} />
 

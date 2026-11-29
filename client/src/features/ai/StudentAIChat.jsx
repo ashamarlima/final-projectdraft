@@ -1,5 +1,6 @@
 import {
     Bot,
+    Check,
     Play,
     Send,
     Sparkles,
@@ -18,6 +19,10 @@ import {
 } from "../users/userAPI";
 import VideoPlayerModal
     from "./VideoPlayerModal";
+import VideoThumbnail
+    from "./VideoThumbnail";
+import AiMarkdown
+    from "../../shared/markdown/AiMarkdown";
  
 function StudentAIChat({ student }) {
     const [messages, setMessages] =
@@ -42,6 +47,40 @@ function StudentAIChat({ student }) {
     //({ video, interactionId } | null)
     const [activeVideo, setActiveVideo] =
         useState(null);
+
+    //Ids of recommended videos the student genuinely watched
+    //(at least a few seconds of playback). Purely cosmetic: it tells
+    //the student which suggestions they have already used, while the
+    //watch time itself is what the admin insight reads.
+    const [watchedVideos, setWatchedVideos] =
+        useState(() => new Set());
+
+    const markWatched = useCallback(
+        (videoId) => {
+            if (!videoId) {
+                return;
+            }
+
+            setWatchedVideos(
+                (currentVideos) => {
+                    if (
+                        currentVideos.has(videoId)
+                    ) {
+                        return currentVideos;
+                    }
+
+                    const nextVideos = new Set(
+                        currentVideos
+                    );
+
+                    nextVideos.add(videoId);
+
+                    return nextVideos;
+                }
+            );
+        },
+        []
+    );
 
     const messagesEndRef =
         useRef(null);
@@ -103,6 +142,12 @@ function StudentAIChat({ student }) {
                         return;
                     }
 
+                    //a new-tab video only counts as watched once the
+                    //student has actually spent time on it
+                    if (durationSeconds >= 5) {
+                        markWatched(videoId);
+                    }
+
                     updateVideoDuration(
                         interactionId,
                         durationSeconds
@@ -114,7 +159,7 @@ function StudentAIChat({ student }) {
                     });
                 }
             );
-        }, []);
+        }, [markWatched]);
 
     //flush durations when the student comes back from the video tab
 
@@ -363,56 +408,52 @@ Tell me:
 
     return (
         <>
-        <section className="bg-gray-900 border border-gray-800 rounded-lg overflow-hidden">
+        <section className="ai-chat">
 
             {/* AI Header */}
-            <div className="px-6 py-5 border-b border-gray-800 flex items-center justify-between">
+            <div className="ai-chat-head">
 
-                <div className="flex items-center gap-3">
-                    <div className="p-2 bg-green-500 rounded-lg">
-                        <Bot
-                            size={24}
-                            className="text-gray-950"
-                        />
+                <div className="ai-chat-brand">
+                    <div className="ai-chat-logo">
+                        <Bot size={22} />
                     </div>
 
                     <div>
-                        <h2 className="text-lg font-bold text-white">
+                        <h2 className="ai-chat-title">
                             AI Study Assistant
                         </h2>
 
-                        <p className="text-xs text-gray-400">
+                        <p className="ai-chat-sub">
                             Personalized advice based on your grades
                         </p>
                     </div>
                 </div>
 
-                <div className="hidden sm:flex items-center gap-2 text-xs text-green-400">
-                    <Sparkles size={16} />
-
-                    Powered by Gemini
-                </div>
+                <p className="ai-chat-status">
+                    <Sparkles size={14} />
+                    Gemini · reads your marks & marked papers
+                </p>
 
             </div>
 
             {/* Messages */}
-            <div className="min-h-80 max-h-[500px] overflow-y-auto px-6 py-6 space-y-4">
+            <div className="ai-chat-log">
 
                 {messages.length === 0 &&
                     !loading &&
                     !error && (
-                        <div className="flex flex-col items-center justify-center py-16 text-center">
+                        <div className="ai-chat-empty">
 
                             <Bot
                                 size={42}
-                                className="text-gray-600 mb-4"
+                                className="ai-chat-empty-icon"
                             />
 
-                            <p className="text-gray-300">
+                            <p className="ai-chat-empty-text">
                                 Ask the AI assistant about your grades.
                             </p>
 
-                            <p className="text-sm text-gray-500 mt-2">
+                            <p className="ai-chat-empty-hint">
                                 You can ask for study advice,
                                 explanations, or a study plan.
                             </p>
@@ -430,39 +471,57 @@ Tell me:
                             className={
                                 chatMessage.role ===
                                 "student"
-                                    ? "flex justify-end"
-                                    : "flex justify-start"
+                                    ? "ai-row ai-row-student"
+                                    : "ai-row ai-row-assistant"
                             }
                         >
+                            {chatMessage.role !==
+                                "student" && (
+                                <div className="ai-avatar ai-avatar-bot">
+                                    <Bot size={16} />
+                                </div>
+                            )}
+
                             <div
                                 className={
                                     chatMessage.role ===
                                     "student"
-                                        ? "max-w-2xl bg-green-500 text-gray-950 rounded-2xl rounded-br-sm px-4 py-3"
-                                        : "max-w-2xl bg-gray-800 text-gray-200 rounded-2xl rounded-bl-sm px-4 py-3"
+                                        ? "ai-bubble ai-bubble-student"
+                                        : "ai-bubble ai-bubble-assistant"
                                 }
                             >
-                                <p className="text-sm leading-6 whitespace-pre-line">
-                                    {
+                                <AiMarkdown
+                                    className="ai-text"
+                                    text={
                                         chatMessage.content
                                     }
-                                </p>
+                                />
                             </div>
+
+                            {chatMessage.role ===
+                                "student" && (
+                                <div className="ai-avatar ai-avatar-user">
+                                    {student?.name
+                                        ?.charAt(0)
+                                        ?.toUpperCase() ||
+                                        "U"}
+                                </div>
+                            )}
                         </div>
                     )
                 )}
 
                 {loading && (
-                    <div className="flex justify-start">
-                        <div className="bg-gray-800 text-gray-400 rounded-2xl rounded-bl-sm px-4 py-3">
+                    <div className="ai-row ai-row-assistant">
+                        <div className="ai-typing">
 
-                            <div className="flex items-center gap-2">
+                            <div className="ai-typing-row">
 
-                                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+                                <span className="ai-typing-dot" />
 
-                                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+                                <span className="ai-typing-dot" />
 
-                                <span className="w-2 h-2 bg-gray-500 rounded-full animate-bounce" />
+                                <span className="ai-typing-dot" />
 
                                 <span className="ml-2 text-sm">
                                     Reviewing your grades...
@@ -474,7 +533,7 @@ Tell me:
                 )}
 
                 {error && (
-                    <div className="bg-red-950 border border-red-900 text-red-300 rounded-lg px-4 py-3">
+                    <div className="ai-alert">
 
                         <p className="text-sm">
                             {error}
@@ -484,7 +543,7 @@ Tell me:
                             type="button"
                             onClick={handleRetry}
                             disabled={loading}
-                            className="text-sm font-medium text-red-200 underline mt-2 cursor-pointer disabled:opacity-50"
+                            className="ai-retry"
                         >
                             Try again
                         </button>
@@ -501,16 +560,16 @@ Tell me:
             {/* YouTube Recommendations */}
             {videoRecommendations.length >
                 0 && (
-                    <div className="px-6 py-5 border-t border-gray-800">
+                    <div className="ai-recos">
 
-                        <div className="flex items-center gap-2 mb-4">
+                        <div className="ai-recos-head">
 
                             <Video
                                 size={20}
                                 className="text-red-500"
                             />
 
-                            <h3 className="text-sm font-semibold text-white">
+                            <h3 className="ai-recos-title">
                                 {videoRecommendations.some(
                                     (video) =>
                                         video.source ===
@@ -522,7 +581,7 @@ Tell me:
 
                         </div>
 
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div className="ai-recos-grid">
 
                             {videoRecommendations.map(
                                 (video) =>
@@ -539,50 +598,50 @@ Tell me:
                                                     Date.now()
                                                 )
                                             }
-                                            className="bg-gray-800 border border-gray-700 hover:border-red-500 rounded-lg overflow-hidden text-left transition-colors cursor-pointer"
+                                            className="ai-video-card"
                                         >
-                                            <div className="relative aspect-video bg-black">
+                                            <div className="ai-video-thumb">
 
-                                                {video.thumbnail ? (
-                                                    <img
-                                                        src={
-                                                            video.thumbnail
-                                                        }
-                                                        alt={
-                                                            video.title
-                                                        }
-                                                        loading="lazy"
-                                                        className="h-full w-full object-cover"
-                                                    />
-                                                ) : (
-                                                    <div className="h-full w-full flex items-center justify-center">
-                                                        <Video
-                                                            size={28}
-                                                            className="text-red-500"
-                                                        />
-                                                    </div>
-                                                )}
+                                                {/* the video's own picture,
+                                                    recovered from its link
+                                                    when YouTube sent none */}
+                                                <VideoThumbnail
+                                                    video={video}
+                                                />
 
-                                                <span className="absolute inset-0 flex items-center justify-center">
-                                                    <span className="w-12 h-12 rounded-full bg-black/50 flex items-center justify-center">
+                                                <span className="ai-video-play">
+                                                    <span className="ai-video-play-inner">
                                                         <Play
-                                                            size={22}
-                                                            className="text-white ml-0.5"
+                                                            size={15}
+                                                            className="text-white"
                                                             fill="white"
                                                         />
                                                     </span>
                                                 </span>
 
+                                                {/* once the student has actually
+                                                    watched it, the card says so */}
+                                                {watchedVideos.has(
+                                                    video.videoId
+                                                ) && (
+                                                    <span className="ai-watched">
+                                                        <Check
+                                                            size={12}
+                                                        />
+                                                        Watched
+                                                    </span>
+                                                )}
+
                                             </div>
 
-                                            <div className="px-4 py-3">
-                                                <p className="text-sm font-medium text-white line-clamp-2">
+                                            <div className="ai-video-body">
+                                                <p className="ai-video-title">
                                                     {
                                                         video.title
                                                     }
                                                 </p>
 
-                                                <p className="text-xs text-gray-400 mt-1">
+                                                <p className="ai-video-meta">
                                                     {
                                                         video.channelTitle
                                                     }
@@ -617,16 +676,16 @@ Tell me:
                                                     Date.now()
                                                 )
                                             }
-                                            className="flex items-center justify-between gap-4 bg-gray-800 border border-gray-700 hover:border-red-500 rounded-lg px-4 py-4 transition-colors"
+                                            className="ai-search-card"
                                         >
                                             <div>
-                                                <p className="text-sm font-medium text-white">
+                                                <p className="ai-search-title">
                                                     {
                                                         video.title
                                                     }
                                                 </p>
 
-                                                <p className="text-xs text-gray-400 mt-1">
+                                                <p className="ai-search-meta">
                                                     {
                                                         video.subject
                                                     }{" "}
@@ -639,7 +698,7 @@ Tell me:
 
                                             <Video
                                                 size={24}
-                                                className="text-red-500 flex-shrink-0"
+                                                className="shrink-0 text-red-500"
                                             />
                                         </a>
                                     )
@@ -652,7 +711,7 @@ Tell me:
             {/* Chat Input */}
             <form
                 onSubmit={handleSubmit}
-                className="p-4 border-t border-gray-800 flex gap-3"
+                className="ai-input-row"
             >
                 <input
                     ref={inputRef}
@@ -662,13 +721,13 @@ Tell me:
                     maxLength={1000}
                     disabled={loading}
                     required
-                    className="flex-1 bg-gray-950 border border-gray-700 text-white rounded-lg px-4 py-3 outline-none focus:border-green-500 disabled:opacity-60"
+                    className="ai-input"
                 />
 
                 <button
                     type="submit"
                     disabled={loading}
-                    className="flex items-center gap-2 px-5 py-3 bg-green-500 hover:bg-green-600 disabled:opacity-50 disabled:cursor-not-allowed text-gray-950 font-medium rounded-lg cursor-pointer transition-colors"
+                    className="ai-send"
                 >
                     <Send size={18} />
 
@@ -685,6 +744,12 @@ Tell me:
                 video={activeVideo.video}
                 interactionId={
                     activeVideo.interactionId
+                }
+                onWatched={() =>
+                    markWatched(
+                        activeVideo.video
+                            .videoId
+                    )
                 }
                 onClose={() =>
                     setActiveVideo(null)

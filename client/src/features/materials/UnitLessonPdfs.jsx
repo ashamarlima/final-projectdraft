@@ -20,17 +20,17 @@ function formatSize(bytes) {
 //it holds at least one PDF.
 function UnitLessonPdfs({ lessons, onOpen }) {
     return (
-        <div className="space-y-4">
+        <div className="mat-unit-lessons">
 
             {lessons.map(({ lesson, pdfs }) => (
                 <div key={lesson}>
 
-                    <p className="text-xs font-semibold text-gray-600">
+                    <p className="mat-lesson-label">
                         Lesson {lesson}
                     </p>
 
 
-                    <div className="mt-1.5 space-y-1.5">
+                    <div className="mat-pdf-list">
 
                         {pdfs.map((pdf, index) => (
                             <button
@@ -39,23 +39,35 @@ function UnitLessonPdfs({ lessons, onOpen }) {
                                 onClick={() =>
                                     onOpen(pdf)
                                 }
-                                className="w-full flex items-center gap-2.5 text-left bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 hover:border-blue-300 hover:bg-white transition-colors cursor-pointer"
+                                className="mat-pdf-btn"
                             >
 
-                                <span className="shrink-0 w-7 h-7 rounded-md bg-red-50 text-red-500 flex items-center justify-center">
+                                <span className="mat-pdf-icon">
                                     <FileText
                                         size={15}
                                     />
                                 </span>
 
 
-                                <span className="min-w-0">
+                                <span className="mat-pdf-body">
 
-                                    <span className="block text-[10px] uppercase tracking-wide text-gray-400">
+                                    <span className="mat-pdf-tag">
                                         PDF {index + 1}
+
+                                        {/* a lesson PDF can come from the
+                                            school library or from a
+                                            teacher's course; the tag says
+                                            which, so a course that shares a
+                                            name with a catalogue subject
+                                            does not read as one pile */}
+                                        {pdf.course && (
+                                            <span className="mat-pdf-tag-course">
+                                                Course
+                                            </span>
+                                        )}
                                     </span>
 
-                                    <span className="block text-xs font-medium text-gray-800 truncate">
+                                    <span className="mat-pdf-title">
                                         {pdf.title}
                                     </span>
 
@@ -63,7 +75,7 @@ function UnitLessonPdfs({ lessons, onOpen }) {
                                     {formatSize(
                                         pdf.sizeBytes
                                     ) && (
-                                        <span className="block text-[10px] text-gray-400">
+                                        <span className="mat-pdf-size">
                                             {formatSize(
                                                 pdf.sizeBytes
                                             )}
@@ -76,7 +88,7 @@ function UnitLessonPdfs({ lessons, onOpen }) {
                                 {/* Opening a PDF now leads to the lesson's
                                     page, where the AI assistant, flashcards
                                     and quiz for it live. */}
-                                <span className="ml-auto shrink-0 rounded-full bg-blue-50 text-blue-600 text-[10px] font-semibold px-2 py-1">
+                                <span className="mat-pdf-ai">
                                     AI
                                 </span>
 

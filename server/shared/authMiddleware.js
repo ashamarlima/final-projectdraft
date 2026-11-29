@@ -1,5 +1,5 @@
 const jwt = require('jsonwebtoken');
-const User = require('../features/users/userModels');
+const User = require('../features/users/models/userModels');
 
 //The login token is transported in an httpOnly cookie, so JavaScript in
 //the browser can never read it and an XSS bug cannot steal it. Every
@@ -8,10 +8,14 @@ const TOKEN_COOKIE = 'token';
 
 const DEFAULT_TOKEN_TTL = '1d';
 
-//milliseconds in a jsonwebtoken duration such as '1d', '12h' or '900'
-//(seconds). Returns null when the value is not understood.
+//milliseconds in a duration such as '1d', '12h', '15m', '2 days' or a bare
+//'900' (seconds). Returns null when the value is not understood.
+//
+//Only the first letter of a unit has to be recognised, which is exactly
+//the vocabulary jsonwebtoken's own parser accepts (seconds, minutes,
+//hours, days, weeks, years), so 'sec', 'hour' and 'days' all read here.
 function durationToMs(value) {
-    const match = /^(\d+)\s*([smhd])?$/i.exec(
+    const match = /^(\d+(?:\.\d+)?)\s*([a-z]*)$/i.exec(
         String(value ?? '').trim()
     );
 
@@ -19,21 +23,53 @@ function durationToMs(value) {
         return null;
     }
 
+    const amount = Number(match[1]);
+
+    const unit = (match[2] || 's').toLowerCase();
+
+    if (unit === 'ms') {
+        return amount;
+    }
+
     const scales = {
         s: 1000,
         m: 60 * 1000,
         h: 60 * 60 * 1000,
-        d: 24 * 60 * 60 * 1000
+        d: 24 * 60 * 60 * 1000,
+        w: 7 * 24 * 60 * 60 * 1000,
+        y: 365 * 24 * 60 * 60 * 1000
     };
 
-    return (
-        Number(match[1]) *
-        scales[(match[2] || 's').toLowerCase()]
-    );
+    const scale = scales[unit[0]];
+
+    return scale ? amount * scale : null;
 }
 
-function tokenTtl() {
-    return process.env.JWT_EXPIRES_IN || DEFAULT_TOKEN_TTL;
+//how long a login lasts, in whole seconds
+//
+//The configured value is parsed here rather than being handed to
+//jsonwebtoken as it arrived, because jsonwebtoken parses a string with the
+//`ms` package, which needs a unit: given '900' it finds none, and the token
+//it signs is already expired while the cookie beside it lives on for 900
+//seconds. A *number* means seconds to jsonwebtoken without any parsing, so
+//one parsed value can drive both the token and its cookie.
+function tokenExpiresIn() {
+    const configured =
+        process.env.JWT_EXPIRES_IN || DEFAULT_TOKEN_TTL;
+
+    const ms = durationToMs(configured);
+
+    if (ms === null) {
+        console.warn(
+            `JWT_EXPIRES_IN="${configured}" is not a duration such as '15m' or '1d'; ` +
+                `falling back to ${DEFAULT_TOKEN_TTL}`
+        );
+
+        return durationToMs(DEFAULT_TOKEN_TTL) / 1000;
+    }
+
+    //never sign a token that starts out expired, however small the value
+    return Math.max(1, Math.round(ms / 1000));
 }
 
 //How far the cookie may travel. A client and API on different sites
@@ -63,8 +99,6 @@ function cookieOptions() {
     const isProduction =
         process.env.NODE_ENV === 'production';
 
-    const maxAge = durationToMs(tokenTtl());
-
     const sameSite =
         sameSitePolicy(isProduction);
 
@@ -81,8 +115,9 @@ function cookieOptions() {
 
         path: '/',
 
-        //keeps the cookie alive for exactly as long as the token in it
-        ...(maxAge ? { maxAge } : {})
+        //Sourced from the same parsed lifetime the token is signed with,
+        //so the cookie and the token inside it always expire together
+        maxAge: tokenExpiresIn() * 1000
     };
 }
 
@@ -198,3 +233,6 @@ exports.allowRoles = (...allowedRoles) => {
 exports.TOKEN_COOKIE = TOKEN_COOKIE;
 exports.setAuthCookie = setAuthCookie;
 exports.clearAuthCookie = clearAuthCookie;
+
+//the lifetime the login token is signed with, in seconds
+exports.tokenExpiresIn = tokenExpiresIn;

@@ -5,14 +5,16 @@ import {
   ExternalLink,
   FileText,
   Loader2,
-  Maximize2
+  Maximize2,
+  Sparkles
 } from "lucide-react";
 import {
   getMaterialDetail,
   getMaterialViewUrl
 } from "./materialsAPI";
 import LessonAIChat from "./LessonAIChat";
-import MaterialViewerModal from "./MaterialViewerModal";
+import LessonPdfReader from "./LessonPdfReader";
+import PdfViewer from "./PdfViewer";
 import Flashcards from "../notes/Flashcards";
 import Quiz from "../notes/Quiz";
 
@@ -65,22 +67,38 @@ function LessonPdf({ material }) {
   }, [material._id]);
 
   return (
-    <div className="bg-white border border-gray-200 rounded-2xl overflow-hidden">
+    <div className="mat-viewer-card">
 
-      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-gray-200">
+      <div className="mat-viewer-head">
 
-        <p className="text-sm text-gray-500">
-          Lesson PDF
-        </p>
+        <div className="mat-viewer-heading">
+          <span className="mat-viewer-icon">
+            <FileText size={18} />
+          </span>
 
-        <div className="flex items-center gap-2">
+          <div>
+            <p className="mat-viewer-kicker">
+              <Sparkles size={11} />
+              AI-indexed reader
+            </p>
+
+            <p className="mat-viewer-label">
+              Lesson PDF
+            </p>
+          </div>
+        </div>
+
+        <div className="mat-viewer-actions">
+          <span className="mat-viewer-hint">
+            Click a highlighted question to ask
+          </span>
 
           {url && (
             <a
               href={url}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-sm font-medium hover:bg-blue-100 transition-colors"
+              className="mat-newtab"
             >
               <ExternalLink size={14} />
               New tab
@@ -90,7 +108,8 @@ function LessonPdf({ material }) {
           <button
             type="button"
             onClick={() => setFullScreen(true)}
-            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-gray-100 text-gray-700 text-sm font-medium hover:bg-gray-200 cursor-pointer transition-colors"
+            disabled={!url}
+            className="mat-btn-tab mat-btn-tab-gray disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Maximize2 size={14} />
             Full screen
@@ -101,14 +120,14 @@ function LessonPdf({ material }) {
       </div>
 
 
-      <div className="h-[70vh] bg-gray-100">
+      <div className="mat-viewer-body">
 
         {loading ? (
-          <div className="h-full flex flex-col items-center justify-center text-gray-500">
+          <div className="mat-state">
 
             <Loader2
               size={26}
-              className="animate-spin mb-3"
+              className="mat-state-icon"
             />
 
             Preparing the PDF...
@@ -116,19 +135,18 @@ function LessonPdf({ material }) {
           </div>
 
         ) : error ? (
-          <div className="h-full flex items-center justify-center px-6 text-center">
+          <div className="mat-error">
 
-            <p className="text-sm text-red-600">
+            <p className="mat-error-text">
               {error}
             </p>
 
           </div>
 
         ) : (
-          <iframe
-            src={url}
-            title={material.title || "Lesson PDF"}
-            className="w-full h-full border-0"
+          <LessonPdfReader
+            material={material}
+            url={url}
           />
         )}
 
@@ -136,10 +154,18 @@ function LessonPdf({ material }) {
 
 
       {fullScreen && (
-        <MaterialViewerModal
+        <PdfViewer
           material={material}
+          url={url}
+          loading={false}
+          error=""
           onClose={() => setFullScreen(false)}
-        />
+        >
+          <LessonPdfReader
+            material={material}
+            url={url}
+          />
+        </PdfViewer>
       )}
 
     </div>
@@ -184,10 +210,10 @@ function LessonAIView() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center text-gray-500">
+      <div className="note-loading-page">
         <Loader2
           size={28}
-          className="mx-auto animate-spin mb-3"
+          className="stu-loading-icon"
         />
 
         Loading lesson...
@@ -197,16 +223,16 @@ function LessonAIView() {
 
   if (error || !material) {
     return (
-      <div className="max-w-xl mx-auto py-16 text-center">
+      <div className="note-error-page">
 
-        <p className="text-gray-700">
+        <p className="note-error-page-text">
           {error || "Lesson not found"}
         </p>
 
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-5 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold cursor-pointer transition-colors"
+          className="stu-btn mt-5"
         >
           Go back
         </button>
@@ -215,15 +241,19 @@ function LessonAIView() {
     );
   }
 
-  const hasText = Boolean(material.hasText);
+  // Older API responses may omit this capability flag even when the
+  // lesson has readable text. Only suppress the tools when the server
+  // explicitly confirms that extraction found no text; otherwise let the
+  // endpoints report any genuine missing-text error in their own panels.
+  const hasText = material.hasText !== false;
 
   return (
-    <div className="space-y-6">
+    <div className="stu-page">
 
       <button
         type="button"
         onClick={() => navigate(-1)}
-        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 cursor-pointer"
+        className="stu-btn-back"
       >
         <ArrowLeft size={16} />
         Back to lessons
@@ -231,22 +261,22 @@ function LessonAIView() {
 
 
       {/* Lesson header */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+      <div className="stu-card">
 
-        <div className="flex items-start gap-4">
+        <div className="stu-note-head">
 
-          <div className="w-11 h-11 shrink-0 rounded-xl bg-red-50 text-red-500 flex items-center justify-center">
+          <div className="mat-lesson-icon">
             <FileText size={22} />
           </div>
 
 
           <div className="min-w-0">
 
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="stu-title-xl">
               {material.title}
             </h1>
 
-            <p className="text-sm text-gray-500 mt-2">
+            <p className="stu-muted mt-2">
               {material.subject} · Grade {material.grade} ·
               Unit {material.unit} · Lesson{" "}
               {material.lesson}
@@ -260,16 +290,16 @@ function LessonAIView() {
 
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="note-tabs">
         {TABS.map((tab) => (
           <button
             key={tab.id}
             type="button"
             onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+            className={`note-tab ${
               activeTab === tab.id
-                ? "bg-blue-500 text-white"
-                : "bg-white border border-gray-200 text-gray-600 hover:border-blue-300"
+                ? "note-tab-active"
+                : "note-tab-idle"
             }`}
           >
             {tab.label}
@@ -286,21 +316,29 @@ function LessonAIView() {
       {/* The AI tabs share the lesson's text, so a scanned PDF explains
           itself once, above whichever tab is open. */}
       {activeTab !== "pdf" && !hasText && (
-        <div className="bg-white border border-amber-200 rounded-2xl p-6 shadow-sm">
+        <div className="mat-warn">
 
-          <p className="text-sm text-amber-800">
+          <p className="mat-warn-text">
             This lesson is a scanned or image-only PDF,
             so there is no text for the AI assistant to
             read. The PDF itself still opens on the{" "}
             <button
               type="button"
               onClick={() => setActiveTab("pdf")}
-              className="font-semibold underline cursor-pointer"
+              className="mat-link"
             >
               Lesson PDF
             </button>{" "}
             tab.
           </p>
+
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="mat-btn-tab mat-btn-tab-gray mt-3"
+          >
+            Retry loading text
+          </button>
 
         </div>
       )}

@@ -51,15 +51,46 @@ function pdfReadError(error) {
     );
 }
 
-//pull readable text out of a PDF buffer. Throws an error carrying a 400
-//status when the file cannot be read.
-async function extractPdfText(buffer) {
+//The per-page text pdf-parse hands back, cleaned. The page numbers are
+//what let the lesson reader anchor a question to the page it was printed
+//on, so they are kept alongside the text rather than thrown away.
+function cleanPages(result) {
+    const pages = Array.isArray(result?.pages)
+        ? result.pages
+        : [];
+
+    return pages
+        .map((page, index) => ({
+            page: Number(page.num ?? index + 1),
+            text: cleanExtractedText(page.text)
+        }))
+        .filter(
+            (page) =>
+                page.text &&
+                Number.isInteger(page.page) &&
+                page.page > 0
+        );
+}
+
+//pull readable text out of a PDF buffer, both as one document and page by
+//page. Throws an error carrying a 400 status when the file cannot be read.
+async function extractPdfPages(buffer) {
     const parser = new PDFParse({ data: buffer });
 
     try {
         const result = await parser.getText();
 
-        return cleanExtractedText(result.text);
+        const pages = cleanPages(result);
+
+        return {
+            text: pages.length
+                ? pages
+                    .map((page) => page.text)
+                    .join('\n\n')
+                : cleanExtractedText(result.text),
+
+            pages
+        };
     } catch (error) {
         throw pdfReadError(error);
     } finally {
@@ -68,7 +99,12 @@ async function extractPdfText(buffer) {
     }
 }
 
+async function extractPdfText(buffer) {
+    return (await extractPdfPages(buffer)).text;
+}
+
 module.exports = {
     extractPdfText,
+    extractPdfPages,
     pdfReadError
 };

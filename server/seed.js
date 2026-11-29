@@ -4,7 +4,7 @@ dotenv.config();
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const User = require('./features/users/userModels');
+const User = require('./features/users/models/userModels');
 
 if (!process.env.Database_URL || !process.env.database_password) {
     console.error(

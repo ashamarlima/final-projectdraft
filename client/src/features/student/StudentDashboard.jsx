@@ -1,4 +1,7 @@
-import React, {
+import {
+    useEffect,
+    useMemo,
+    useRef,
     useState
 } from "react";
 
@@ -9,27 +12,22 @@ import {
     Routes,
     useLocation,
     useMatch,
-    useNavigate,
     useParams
 } from "react-router-dom";
 
 import {
     Bell,
+    BookMarked,
     BookOpen,
-    Bot,
-    ChevronDown,
-    ChevronRight,
-    ClipboardList,
-    FileText,
+    GraduationCap,
     LayoutDashboard,
     Medal,
+    MessageCircle,
+    LogOut,
     Trophy,
     User,
     Zap
 } from "lucide-react";
-
-import StudentAIChat
-    from "../ai/StudentAIChat";
 
 import DashboardPage
     from "./DashboardPage";
@@ -39,6 +37,9 @@ import LearnPage
 
 import SubjectPage
     from "./SubjectPage";
+
+import BrowseCoursesPage
+    from "./BrowseCoursesPage";
 
 import QuizPage
     from "./QuizPage";
@@ -63,12 +64,33 @@ import NoteViewPage
 import LessonAIView
     from "../materials/LessonAIView";
 
+import ClassChat
+    from "../chat/ClassChat";
 
-//page title shown in the header, keyed by route path
+import ClassNotifications
+    from "../chat/ClassNotifications";
+
+import NotificationDrawer
+    from "../chat/NotificationDrawer";
+
+import {
+    fetchClassNotifications
+} from "../users/userAPI";
+
+import useSubjects
+    from "../subjects/useSubjects";
+
+import useApprovedCourses
+    from "../subjects/useApprovedCourses";
+
+
+//page title shown in the content row, keyed by route path
 const PAGE_TITLES = {
     "/": "Dashboard",
-    "/learn": "Learning Path",
-    "/ai": "AI Study Assistant",
+    "/learn": "Learn history",
+    "/courses": "Courses",
+    "/chat": "Class Chat",
+    "/course-chat": "Course Chat",
     "/notes": "Study Notes",
     "/quizzes": "Quizzes",
     "/leaderboard": "Leaderboard",
@@ -76,6 +98,117 @@ const PAGE_TITLES = {
     "/profile": "Profile",
     "/grades": "My Grades"
 };
+
+
+//The navigation is two-tier, like the admin shell and the reference
+//design:
+//
+//  * the left rail holds one icon per section, logout pinned at the
+//    bottom, and
+//  * the header shows the CURRENT section's tabs as pills, so the tabs on
+//    top always belong to what the rail points at.
+//
+//Quizzes get their own rail entry, since the study assistant now lives
+//on the grades page. Learn shows catalogue subjects as header tabs, while
+//approved teacher courses are listed directly below Learn in the rail.
+const RAIL_SECTIONS = [
+    {
+        id: "dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+        to: "/",
+    },
+    {
+        id: "learn",
+        label: "Learn",
+        icon: BookOpen,
+        to: "/learn",
+    },
+    {
+        id: "courses",
+        label: "Courses",
+        icon: BookMarked,
+        to: "/courses",
+    },
+    {
+        id: "chat",
+        label: "Chat",
+        icon: MessageCircle,
+        to: "/chat",
+    },
+    {
+        id: "leaderboard",
+        label: "Leaderboard",
+        icon: Trophy,
+        to: "/leaderboard",
+    },
+    {
+        id: "achievements",
+        label: "Achievements",
+        icon: Medal,
+        to: "/achievements",
+    },
+    {
+        id: "profile",
+        label: "Profile",
+        icon: User,
+        to: "/profile",
+    },
+    {
+        id: "grades",
+        label: "My Grades",
+        icon: GraduationCap,
+        to: "/grades",
+    },
+    {
+        //the quizzes already sat, kept after the grades so the rail ends
+        //on the personal, day-to-day tools rather than opening with them
+        id: "quizzes",
+        label: "Quizzes",
+        icon: Zap,
+        to: "/quizzes",
+    }
+];
+
+//which routes belong to which section, so a deep page (/subjects/Math,
+///lessons/:id, /notes/:id) lights the right rail icon and the right tabs.
+//Prefix-matched, checked in order: narrower routes first where one prefix
+//would otherwise swallow another.
+function sectionIdForPathname(pathname) {
+    if (pathname.startsWith("/courses")) {
+        return "courses";
+    }
+
+    if (
+        pathname.startsWith("/subjects") ||
+        pathname.startsWith("/lessons") ||
+        pathname.startsWith("/learn") ||
+        pathname.startsWith("/notes")
+    ) {
+        return "learn";
+    }
+
+    if (
+        pathname.startsWith("/course-chat")
+    ) {
+        return "chat";
+    }
+
+    if (pathname.startsWith("/quizzes")) {
+        return "quizzes";
+    }
+
+    const exact = {
+        "/": "dashboard",
+        "/chat": "chat",
+        "/leaderboard": "leaderboard",
+        "/achievements": "achievements",
+        "/profile": "profile",
+        "/grades": "grades"
+    };
+
+    return exact[pathname] || "dashboard";
+}
 
 
 //subject detail route (/subjects/:subject)
@@ -91,75 +224,58 @@ function SubjectRoute({ student }) {
 }
 
 
+//course learn route (/courses/:courseId). The id is what the page reads,
+//so it opens on that course's uploads and nothing from the school library.
+function CourseRoute({ student }) {
+    const { courseId } = useParams();
+
+    return (
+        <SubjectPage
+            student={student}
+            courseId={courseId}
+        />
+    );
+}
+
+
 function StudentDashboard({
     student,
-    onLogout
+    onLogout,
+    onStudentChange
 }) {
     const location = useLocation();
-    const navigate = useNavigate();
 
     const subjectMatch = useMatch(
         "/subjects/:subject"
     );
 
-    const [subjectsOpen, setSubjectsOpen] =
-        useState(false);
+    const courseMatch = useMatch(
+        "/courses/:courseId"
+    );
 
-    const menuItems = [
-        {
-            label: "Dashboard",
-            icon: LayoutDashboard,
-            to: "/"
-        },
-        {
-            label: "Learn",
-            icon: BookOpen,
-            to: "/learn"
-        },
-        {
-            label: "AI Chat",
-            icon: Bot,
-            to: "/ai"
-        },
-        {
-            label: "Study Notes",
-            icon: FileText,
-            to: "/notes"
-        },
-        {
-            label: "Quizzes",
-            icon: ClipboardList,
-            to: "/quizzes"
-        },
-        {
-            label: "Leaderboard",
-            icon: Trophy,
-            to: "/leaderboard"
-        },
-        {
-            label: "Achievements",
-            icon: Medal,
-            to: "/achievements"
-        },
-        {
-            label: "Profile",
-            icon: User,
-            to: "/profile"
-        },
-        {
-            label: "Grades",
-            icon: BookOpen,
-            to: "/grades"
-        }
-    ];
+    //The sidebar's subject list is the catalogue, so a subject an admin
+    //adds appears here without this shell naming it.
+    const { names: subjectNavItems } =
+        useSubjects();
 
+    //The teacher courses this student was approved into. Their lesson
+    //PDFs sit behind the same subject page as the catalogue's, but their
+    //names are not in the catalogue, so without this list those files
+    //would only be reachable by typing the URL.
+    const {
+        courses: approvedCourses,
+        refresh: refreshApprovedCourses
+    } = useApprovedCourses();
 
-    const subjectNavItems = [
-        "Mathematics",
-        "Science",
-        "English"
-    ];
-
+    //Learn's header tabs are catalogue subjects; teacher courses have
+    //their own links in the rail.
+    const learnSubjects = useMemo(
+        () => subjectNavItems.map((name) => ({
+            label: name,
+            to: `/subjects/${name}`
+        })),
+        [subjectNavItems]
+    );
 
     //header title for the current route
     let currentTitle = PAGE_TITLES[location.pathname];
@@ -168,6 +284,16 @@ function StudentDashboard({
         if (subjectMatch) {
             currentTitle =
                 subjectMatch.params.subject;
+        } else if (courseMatch) {
+            currentTitle =
+                approvedCourses.find(
+                    (course) =>
+                        String(course._id) ===
+                        String(
+                            courseMatch.params
+                                .courseId
+                        )
+                )?.name || "Course";
         } else if (
             location.pathname.startsWith(
                 "/notes/"
@@ -185,197 +311,282 @@ function StudentDashboard({
         }
     }
 
+    //the section this route belongs to, and the tabs its header shows
+    const activeSectionId =
+        sectionIdForPathname(location.pathname);
 
-    //keep the subject list open while a subject is being viewed
-    const onSubjectRoute =
-        location.pathname.startsWith(
-            "/subjects"
+    const activeSection =
+        RAIL_SECTIONS.find(
+            (section) =>
+                section.id === activeSectionId
         );
 
-    const showSubjects =
-        subjectsOpen || onSubjectRoute;
+    //Entering the Learn section re-reads the student's courses, so an
+    //approval given (or withdrawn) while they were elsewhere shows up
+    //without a reload. The ref skips the first render, which the hook has
+    //already fetched for.
+    const wasInLearnRef = useRef(
+        activeSectionId === "learn" ||
+            activeSectionId === "courses"
+    );
+
+    useEffect(() => {
+        const isLearn =
+            activeSectionId === "learn" ||
+            activeSectionId === "courses";
+
+        if (isLearn && !wasInLearnRef.current) {
+            refreshApprovedCourses();
+        }
+
+        wasInLearnRef.current = isLearn;
+    }, [activeSectionId, refreshApprovedCourses]);
+
+    //Learn's tabs grow a pill per catalogue subject. Courses gets one pill
+    //for browsing and one for each approved teacher course.
+    const topnavTabs =
+        activeSectionId === "dashboard"
+            ? [
+                {
+                    label: "Dashboard",
+                    to: "/"
+                }
+            ]
+            : activeSectionId === "learn"
+            ? [
+                {
+                    label: "Learn history",
+                    to: "/learn"
+                },
+                {
+                    label: "Study notes",
+                    to: "/notes"
+                },
+                ...learnSubjects
+            ]
+            : activeSectionId === "courses"
+                ? [
+                    {
+                        label: "Browse courses",
+                        to: "/courses"
+                    },
+                    ...approvedCourses.map((course) => ({
+                        label: course.name,
+                        to: `/courses/${course._id}`
+                    }))
+                ]
+            : activeSectionId === "chat"
+                ? [
+                    {
+                        label: "Class Chat",
+                        to: "/chat"
+                    },
+                    {
+                        label: "Course Chat",
+                        to: "/course-chat"
+                    }
+                ]
+                : [
+                    {
+                        label:
+                            activeSection?.label ||
+                            "Dashboard",
+                        to:
+                            activeSection?.to ||
+                            "/"
+                    }
+                ];
+
+    //when a top tab is the one looking at. The learning path also covers
+    //its lesson pages (/lessons/:id), a subject tab is exact, and an
+    //exact-match route (/) must not swallow every other path.
+    const isTabActive = (tab) => {
+        if (tab.to === "/") {
+            return location.pathname === "/";
+        }
+
+        if (tab.to === "/learn") {
+            return (
+                location.pathname.startsWith(
+                    "/learn"
+                ) ||
+                location.pathname.startsWith(
+                    "/lessons"
+                )
+            );
+        }
+
+        if (tab.to === "/courses") {
+            return location.pathname === "/courses";
+        }
+
+        return (
+            location.pathname === tab.to ||
+            location.pathname.startsWith(
+                `${tab.to}/`
+            )
+        );
+    };
+
+    //the bell panel's state. The unread badge shows how many online-class
+    //meetings have been extracted across your classes so far, counted
+    //once when the shell mounts; opening the panel clears the badge for
+    //the session while the panel itself fetches the full list live.
+    const [notificationsOpen, setNotificationsOpen] =
+        useState(false);
+
+    const [unreadNotifications, setUnreadNotifications] =
+        useState(0);
+
+    const notificationsSeenRef =
+        useRef(false);
+
+    //Count the notifications once on mount, and once more every time the
+    //panel closes, so the badge catches meetings announced while the
+    //student was elsewhere in the app. The panel itself owns the full
+    //list; only the count lives here.
+    useEffect(() => {
+        if (notificationsSeenRef.current) {
+            return;
+        }
+
+        let cancelled = false;
+
+        fetchClassNotifications()
+            .then((data) => {
+                if (!cancelled) {
+                    setUnreadNotifications(
+                        (data.notifications || [])
+                            .length
+                    );
+                }
+            })
+            .catch((countError) => {
+                console.error(
+                    "Notification count error:",
+                    countError
+                );
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [notificationsOpen]);
+
+    //opening the panel clears the badge for the session
+    const handleBellClick = () => {
+        setNotificationsOpen(true);
+
+        //once seen here, the badge stays clear until a reload, which is
+        //the same behaviour a real badge has
+        notificationsSeenRef.current = true;
+
+        setUnreadNotifications(0);
+    };
 
 
     return (
-        <div className="h-screen w-full bg-[#f6f8fc] text-gray-800 flex overflow-hidden">
+        <div className="stu-shell">
 
-            {/* Sidebar */}
-            <aside className="w-64 shrink-0 h-screen bg-[#0b1739] text-white flex flex-col border-r border-blue-900">
+            {/* Icon rail: one button per section, logout at the bottom */}
+            <aside className="stu-rail">
 
-                {/* Logo */}
-                <div className="px-6 py-6 border-b border-blue-900">
+                <nav
+                    className="stu-rail-nav"
+                    aria-label="Sections"
+                >
 
-                    <div className="flex items-center gap-3">
+                    {RAIL_SECTIONS.filter(
+                        (section) => section.id !== "profile"
+                    ).map(
+                        (section) => {
+                            const Icon =
+                                section.icon;
 
-                        <div className="w-9 h-9 rounded-lg bg-blue-500 flex items-center justify-center font-bold text-white">
-                            📘
-                        </div>
+                            const isActive =
+                                section.id ===
+                                activeSectionId;
 
-                        <h1 className="text-xl font-bold text-white">
-                            SmartEdu
-                        </h1>
+                            return (
+                                <NavLink
+                                    key={section.id}
+                                    to={section.to}
+                                    end={
+                                        section.to ===
+                                        "/"
+                                    }
+                                    aria-label={
+                                        section.label
+                                    }
+                                    aria-current={
+                                        isActive
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    className={`stu-rail-item ${
+                                        isActive
+                                            ? "stu-rail-item-active"
+                                            : ""
+                                    }`}
+                                >
 
-                    </div>
+                                    <Icon
+                                        size={20}
+                                    />
 
-                </div>
+                                    <span className="stu-rail-tip">
+                                        {
+                                            section.label
+                                        }
+                                    </span>
 
-                {/* Navigation */}
-                <nav className="p-4 flex-1 overflow-y-auto">
-
-                    <div className="space-y-2">
-
-                        {menuItems.map(
-                            (
-                                item,
-                                index
-                            ) => {
-                                const Icon =
-                                    item.icon;
-
-                                return (
-                                    <React.Fragment
-                                        key={index}
-                                    >
-
-                                        <NavLink
-                                            to={item.to}
-                                            end={
-                                                item.to ===
-                                                "/"
-                                            }
-                                            className={({
-                                                isActive
-                                            }) =>
-                                                `w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-left transition-all cursor-pointer ${
-                                                    isActive
-                                                        ? "bg-[#172657] text-white"
-                                                        : "text-gray-300 hover:bg-white/5 hover:text-white"
-                                                }`
-                                            }
-                                        >
-
-                                            <Icon
-                                                size={18}
-                                            />
-
-                                            <span>
-                                                {
-                                                    item.label
-                                                }
-                                            </span>
-
-                                        </NavLink>
-
-
-                                        {/* Subject dropdown after Learn */}
-                                        {item.to ===
-                                            "/learn" && (
-
-                                                <div>
-
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setSubjectsOpen(
-                                                                !subjectsOpen
-                                                            )
-                                                        }
-                                                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm transition-all cursor-pointer ${
-                                                            onSubjectRoute
-                                                                ? "bg-[#172657] text-white"
-                                                                : "text-gray-300 hover:bg-white/5 hover:text-white"
-                                                        }`}
-                                                    >
-
-                                                        <div className="flex items-center gap-3">
-
-                                                            <BookOpen
-                                                                size={18}
-                                                            />
-
-                                                            <span>
-                                                                Subjects
-                                                            </span>
-
-                                                        </div>
-
-
-                                                        {showSubjects ? (
-
-                                                            <ChevronDown
-                                                                size={16}
-                                                            />
-
-                                                        ) : (
-
-                                                            <ChevronRight
-                                                                size={16}
-                                                            />
-
-                                                        )}
-
-                                                    </button>
-
-
-                                                    {showSubjects && (
-
-                                                        <div className="ml-5 mt-1 space-y-1">
-
-                                                            {subjectNavItems.map(
-                                                                (
-                                                                    subject
-                                                                ) => (
-
-                                                                    <NavLink
-                                                                        key={
-                                                                            subject
-                                                                        }
-                                                                        to={`/subjects/${subject}`}
-                                                                        className={({
-                                                                            isActive
-                                                                        }) =>
-                                                                            `block w-full text-left px-4 py-2.5 rounded-lg text-sm transition-all cursor-pointer ${
-                                                                                isActive
-                                                                                    ? "bg-[#213774] text-white"
-                                                                                    : "text-gray-400 hover:bg-white/5 hover:text-white"
-                                                                            }`
-                                                                        }
-                                                                    >
-                                                                        {
-                                                                            subject
-                                                                        }
-                                                                    </NavLink>
-
-                                                                )
-                                                            )}
-
-                                                        </div>
-
-                                                    )}
-
-                                                </div>
-
-                                            )}
-
-                                    </React.Fragment>
-                                );
-                            }
-                        )}
-
-                    </div>
+                                </NavLink>
+                            );
+                        }
+                    )}
 
                 </nav>
 
+                <div className="stu-rail-footer">
 
-                {/* Logout */}
-                <div className="p-4 border-t border-blue-900">
+                    <NavLink
+                        to="/profile"
+                        aria-label="Profile"
+                        aria-current={
+                            activeSectionId ===
+                            "profile"
+                                ? "page"
+                                : undefined
+                        }
+                        className={`stu-rail-item ${
+                            activeSectionId ===
+                            "profile"
+                                ? "stu-rail-item-active"
+                                : ""
+                        }`}
+                    >
+
+                        <User size={20} />
+
+                        <span className="stu-rail-tip">
+                            Profile
+                        </span>
+
+                    </NavLink>
 
                     <button
                         type="button"
                         onClick={onLogout}
-                        className="w-full px-4 py-3 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-medium transition-colors cursor-pointer"
+                        aria-label="Log out"
+                        className="stu-rail-item text-red-400 hover:bg-red-50 hover:text-red-600"
                     >
-                        Logout
+
+                        <LogOut size={20} />
+
+                        <span className="stu-rail-tip">
+                            Log out
+                        </span>
+
                     </button>
 
                 </div>
@@ -384,27 +595,73 @@ function StudentDashboard({
 
 
             {/* Right Side */}
-            <div className="flex-1 min-w-0 h-screen flex flex-col overflow-hidden">
+            <div className="stu-main">
 
-                {/* Header */}
-                <header className="h-20 shrink-0 bg-white border-b border-gray-200 px-8 flex items-center justify-between">
+                {/* Header: brand left, the section's tabs as pills in the
+                    middle, the XP/bell/avatar actions on the right */}
+                <header className="stu-header">
 
-                    <h2 className="text-2xl font-bold text-gray-800">
-                        {
-                            currentTitle
-                        }
-                    </h2>
+                    <div className="stu-header-brand">
 
+                        <div className="stu-brand-mark" aria-hidden="true">
+                            SE
+                        </div>
 
-                    <div className="flex items-center gap-3">
+                        <h1 className="stu-brand-name">
+                            SmartEdu
+                        </h1>
 
-                        <div className="hidden sm:block px-4 py-2 rounded-full bg-blue-50 text-blue-500 text-sm font-semibold">
+                    </div>
+
+                    <nav
+                        className="stu-topnav"
+                        aria-label="Pages in this section"
+                    >
+
+                        {topnavTabs.map(
+                            (tab) => (
+                                <NavLink
+                                    key={tab.to}
+                                    to={tab.to}
+                                    end={
+                                        tab.to ===
+                                        "/"
+                                    }
+                                    aria-current={
+                                        isTabActive(
+                                            tab
+                                        )
+                                            ? "page"
+                                            : undefined
+                                    }
+                                    className={`stu-topnav-tab ${
+                                        isTabActive(
+                                            tab
+                                        )
+                                            ? "stu-topnav-tab-active"
+                                            : ""
+                                    }`}
+                                >
+
+                                    {
+                                        tab.label
+                                    }
+
+                                </NavLink>
+                            )
+                        )}
+
+                    </nav>
+
+                    <div className="stu-header-actions">
+
+                        <div className="stu-level-pill">
                             Level{" "}
                             {student?.level || 1}
                         </div>
 
 
-                        <div className="hidden md:flex px-4 py-2 rounded-full bg-indigo-50 text-indigo-500 text-sm font-semibold items-center gap-2">
+                        <div className="stu-xp-pill">
 
                             <Zap
                                 size={16}
@@ -416,19 +673,38 @@ function StudentDashboard({
                         </div>
 
 
-                        <button
-                            type="button"
-                            className="p-2 rounded-full text-gray-700 hover:bg-gray-100 cursor-pointer"
-                        >
+                        {/* the notifications bell. The badge shows a count
+                            until the panel is opened; the panel lists the
+                            online-class meetings the AI extracted from
+                            the class chat. */}
+                        <div className="notif-bell-wrap">
 
-                            <Bell
-                                size={20}
-                            />
+                            <button
+                                type="button"
+                                onClick={
+                                    handleBellClick
+                                }
+                                aria-label="Class notifications"
+                                className="stu-icon-btn"
+                            >
 
-                        </button>
+                                <Bell
+                                    size={20}
+                                />
+
+                            </button>
+
+                            {unreadNotifications >
+                                0 && (
+                                    <span className="notif-bell-badge">
+                                        {unreadNotifications}
+                                    </span>
+                                )}
+
+                        </div>
 
 
-                        <div className="w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center text-sm font-bold text-gray-800">
+                        <div className="stu-avatar">
 
                             {
                                 student?.name
@@ -444,10 +720,48 @@ function StudentDashboard({
                 </header>
 
 
-                {/* Routed Content */}
-                <main className="flex-1 overflow-y-auto p-6 lg:p-8">
+                {/* the notifications themselves: a window under the header
+                    the student can move and resize */}
+                {notificationsOpen && (
+                    <NotificationDrawer
+                        onClose={() =>
+                            setNotificationsOpen(false)
+                        }
+                    >
+                        <ClassNotifications
+                            onNavigate={() =>
+                                setNotificationsOpen(false)
+                            }
+                        />
+                    </NotificationDrawer>
+                )}
 
-                    <Routes>
+
+                {/* Routed Content */}
+                <main className="stu-content">
+
+                    {/* one centered column every page fills, same idea as
+                        the admin shell's .crm-frame */}
+                    <div className="stu-frame">
+
+                        {/* the open page's title, now that the header
+                            holds the tabs rather than the page heading */}
+                        <div className="mb-6 border-b border-[var(--border)] pb-5">
+                            <p className="stu-page-kicker">
+                                {
+                                    activeSection?.label ||
+                                    "Dashboard"
+                                }
+                            </p>
+
+                            <h2 className="stu-header-title">
+                                {
+                                    currentTitle
+                                }
+                            </h2>
+                        </div>
+
+                        <Routes>
 
                         <Route
                             index
@@ -460,24 +774,35 @@ function StudentDashboard({
 
                         <Route
                             path="learn"
-                            element={
-                                <LearnPage
-                                    student={student}
-                                    onOpenSubject={(
-                                        subject
-                                    ) =>
-                                        navigate(
-                                            `/subjects/${subject}`
-                                        )
-                                    }
-                                />
-                            }
+                            element={<LearnPage />}
                         />
 
                         <Route
                             path="subjects/:subject"
                             element={
                                 <SubjectRoute
+                                    student={student}
+                                />
+                            }
+                        />
+
+                        {/* A teacher's course on its own route: the
+                            page reads the course uploader only. */}
+                        <Route
+                            path="courses/:courseId"
+                            element={
+                                <CourseRoute
+                                    student={student}
+                                />
+                            }
+                        />
+
+                        {/* Courses a teacher posted, where registering
+                            asks that teacher for a place. */}
+                        <Route
+                            path="courses"
+                            element={
+                                <BrowseCoursesPage
                                     student={student}
                                 />
                             }
@@ -490,11 +815,24 @@ function StudentDashboard({
                             element={<LessonAIView />}
                         />
 
+                        {/* the classroom chat: one room per assigned
+                            class, scoped server-side to own rosters */}
                         <Route
-                            path="ai"
+                            path="chat"
                             element={
-                                <StudentAIChat
-                                    student={student}
+                                <ClassChat
+                                    user={student}
+                                    mode="class"
+                                />
+                            }
+                        />
+
+                        <Route
+                            path="course-chat"
+                            element={
+                                <ClassChat
+                                    user={student}
+                                    mode="course"
                                 />
                             }
                         />
@@ -511,7 +849,9 @@ function StudentDashboard({
 
                         <Route
                             path="quizzes"
-                            element={<QuizPage />}
+                            element={
+                                <QuizPage />
+                            }
                         />
 
                         <Route
@@ -537,6 +877,9 @@ function StudentDashboard({
                             element={
                                 <ProfilePage
                                     student={student}
+                                    onStudentChange={
+                                        onStudentChange
+                                    }
                                 />
                             }
                         />
@@ -561,6 +904,8 @@ function StudentDashboard({
                         />
 
                     </Routes>
+
+                    </div>
 
                 </main>
 

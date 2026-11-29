@@ -41,19 +41,19 @@ function NoteSummary({ noteId }) {
 
   if (!summary) {
     return (
-      <div className="text-center py-14">
+      <div className="note-panel-empty">
         <Sparkles
           size={42}
-          className="mx-auto text-gray-400 mb-4"
+          className="note-panel-icon"
         />
 
-        <p className="text-gray-600">
+        <p className="note-panel-text">
           Get a short, revision-ready summary of
           this note.
         </p>
 
         {error && (
-          <p className="text-sm text-red-600 mt-3">
+          <p className="note-panel-error">
             {error}
           </p>
         )}
@@ -62,7 +62,7 @@ function NoteSummary({ noteId }) {
           type="button"
           onClick={handleGenerate}
           disabled={loading}
-          className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold cursor-pointer transition-colors"
+          className="note-submit-btn mt-5"
         >
           {loading ? (
             <>
@@ -83,8 +83,8 @@ function NoteSummary({ noteId }) {
   return (
     <div className="space-y-4">
 
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-        <p className="text-sm leading-7 text-gray-700 whitespace-pre-line">
+      <div className="stu-card">
+        <p className="note-summary">
           {summary}
         </p>
       </div>
@@ -93,7 +93,7 @@ function NoteSummary({ noteId }) {
         type="button"
         onClick={handleGenerate}
         disabled={loading}
-        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 disabled:opacity-50 cursor-pointer"
+        className="stu-btn-ghost"
       >
         {loading && (
           <Loader2
@@ -105,7 +105,7 @@ function NoteSummary({ noteId }) {
       </button>
 
       {error && (
-        <p className="text-sm text-red-600">
+        <p className="note-error">
           {error}
         </p>
       )}
@@ -119,35 +119,35 @@ function NoteView({ note, onBack }) {
     useState("summary");
 
   return (
-    <div className="space-y-6">
+    <div className="stu-page">
 
       <button
         type="button"
         onClick={onBack}
-        className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 cursor-pointer"
+        className="stu-btn-back"
       >
         <ArrowLeft size={16} />
         Back to notes
       </button>
 
       {/* Note header */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-        <div className="flex items-start gap-4">
+      <div className="stu-card">
+        <div className="stu-note-head">
 
-          <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <div className="stu-icon-tile">
             <FileText size={22} />
           </div>
 
           <div className="min-w-0">
-            <h1 className="text-xl font-bold text-gray-900">
+            <h1 className="stu-title-xl">
               {note.title}
             </h1>
 
-            <p className="text-sm text-gray-500 mt-2 line-clamp-2">
+            <p className="stu-preview-lg">
               {note.preview}
             </p>
 
-            <p className="text-xs text-gray-400 mt-2">
+            <p className="stu-hint mt-2">
               {note.characters} characters of
               extracted text
             </p>
@@ -157,7 +157,7 @@ function NoteView({ note, onBack }) {
       </div>
 
       {/* Tabs */}
-      <div className="flex flex-wrap gap-2">
+      <div className="note-tabs">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -165,10 +165,10 @@ function NoteView({ note, onBack }) {
             onClick={() =>
               setActiveTab(tab.id)
             }
-            className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+            className={`note-tab ${
               activeTab === tab.id
-                ? "bg-blue-500 text-white"
-                : "bg-white border border-gray-200 text-gray-600 hover:border-blue-300"
+                ? "note-tab-active"
+                : "note-tab-idle"
             }`}
           >
             {tab.label}

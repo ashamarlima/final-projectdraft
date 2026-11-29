@@ -2,6 +2,10 @@ const crypto = require('node:crypto');
 
 const LessonMaterial = require('./LessonMaterial');
 
+//The subject catalogue is the source of truth for which subjects exist, so
+ 
+const Subject = require('../subjects/Subject');
+
 const {
     getStorageDriver,
     readObjectBuffer
@@ -19,21 +23,16 @@ const {
 
 const ai = require('../../shared/ai');
 
-const DEFAULT_SUBJECT = 'English';
 const MAX_TITLE_LENGTH = 200;
 const MAX_LESSON = 99;
 const MAX_UNIT = 99;
 
 //The lesson text kept for the AI assistant is capped, so one enormous PDF
-//cannot push the document towards MongoDB's size limit. The AI is sent a
-//much smaller slice than this (see shared/ai.js); this ceiling is only
-//about what is stored.
+ 
 const MAX_LESSON_TEXT = 200000;
 
 //How large a stored PDF may be for the model to read it inline (the
-//re-read path). Base64 adds a third on the way out, and an inline request
-//has a hard ceiling, so a page-sized file passes easily and an outsized one
-//is refused with a message instead of failing upstream.
+ 
 const MAX_AI_DOCUMENT_BYTES = 12 * 1024 * 1024;
 
 //where a PDF lands when no unit is named. Uploads made before units
@@ -53,27 +52,37 @@ function currentUserId(req) {
     return req.user?._id || req.user?.id;
 }
 
-//the subjects the library accepts, read straight from the schema so the
-//model and every controller that validates a subject cannot disagree
-function subjectValues() {
-    return (
-        LessonMaterial.schema
-            .path('subject')
-            .enumValues || []
-    );
+//The subjects the library accepts: every subject the admin created in the
+//catalogue, sorted so the error message reads consistently. There is no
+//list here -- adding a subject to the catalogue is all it takes for its
+//library to become uploadable.
+async function subjectValues() {
+    const subjects = await Subject.find()
+        .select('name')
+        .sort({ name: 1 });
+
+    return subjects.map((subject) => subject.name);
 }
 
-//Match a requested subject ignoring case, so 'math' is accepted but a
-//typo such as 'Matths' is refused rather than silently creating a
-//second library that no student page ever asks for.
-function normalizeSubject(value) {
-    const wanted = String(value ?? '').trim();
+//Match a requested subject ignoring case, so 'math' is accepted but a typo
+//such as 'Matths' is refused rather than silently creating a second library
+//that no student page ever asks for. The catalogue's own spelling is
+//returned, so a grade and a library cannot disagree on case.
+async function normalizeSubject(value) {
+    const wanted = String(value ?? '')
+        .trim()
+        .toLowerCase();
+
+    if (!wanted) {
+        return '';
+    }
+
+    const subjects = await subjectValues();
 
     return (
-        subjectValues().find(
+        subjects.find(
             (subject) =>
-                subject.toLowerCase() ===
-                wanted.toLowerCase()
+                subject.toLowerCase() === wanted
         ) || ''
     );
 }
@@ -214,19 +223,19 @@ async function readUploadForAi(upload) {
 
 //validate and normalise the upload/update fields. Returns either the
 //clean values or { error }.
-function parseMaterialFields(body, fallback = {}) {
-    //An absent subject falls back (to the material's current one when
-    //updating, English when uploading). A subject that *is* sent has to
-    //name a real library, so '' is an error rather than a silent
-    //'English'.
+async function parseMaterialFields(body, fallback = {}) {
+    //A subject that *is* sent has to name a subject the admin created in
+    //the catalogue. When it is absent, an update keeps the material's
+    //current subject; an upload has nothing to fall back to, so it is
+    //refused below rather than filed under some built-in default library.
     const requestedSubject =
         body.subject ?? fallback.subject;
 
     const subject =
         requestedSubject === undefined ||
         requestedSubject === null
-            ? DEFAULT_SUBJECT
-            : normalizeSubject(requestedSubject);
+            ? ''
+            : await normalizeSubject(requestedSubject);
 
     const grade = String(
         body.grade ?? fallback.grade ?? ''
@@ -262,10 +271,12 @@ function parseMaterialFields(body, fallback = {}) {
     }
 
     if (!subject) {
+        const subjects = await subjectValues();
+
         return {
-            error: `Subject must be one of: ${subjectValues().join(
-                ', '
-            )}`
+            error: subjects.length
+                ? `Subject must be one of: ${subjects.join(', ')}`
+                : 'Create a subject before uploading lessons'
         };
     }
 
@@ -436,7 +447,7 @@ exports.createMaterial = async (req, res) => {
         //into the response.
         const upload = await prepareUpload(req.file);
 
-        const fields = parseMaterialFields(req.body);
+        const fields = await parseMaterialFields(req.body);
 
         if (fields.error) {
             return res.status(400).json({
@@ -568,17 +579,19 @@ exports.listMaterials = async (req, res) => {
         const filter = {};
 
         if (req.query.subject) {
-            const subject = normalizeSubject(
+            const subject = await normalizeSubject(
                 req.query.subject
             );
 
             //an unknown subject is a client bug, and answering it with an
             //empty library would hide it
             if (!subject) {
+                const subjects = await subjectValues();
+
                 return res.status(400).json({
-                    message: `Subject must be one of: ${subjectValues().join(
-                        ', '
-                    )}`
+                    message: subjects.length
+                        ? `Subject must be one of: ${subjects.join(', ')}`
+                        : 'Create a subject before loading lessons'
                 });
             }
 
@@ -833,7 +846,7 @@ exports.updateMaterial = async (req, res) => {
             });
         }
 
-        const fields = parseMaterialFields(req.body, {
+        const fields = await parseMaterialFields(req.body, {
             subject: material.subject,
             grade: material.grade,
             unit: material.unit,
@@ -938,7 +951,7 @@ exports.deleteMaterial = async (req, res) => {
 //
 //This route deliberately has no Bearer check: the browser loads it from an
 //iframe, which cannot send headers, so the signature in the query string is
-//the credential. A bucket's own signed url (supabase) plays the same role
+//the credential. A driver with its own presigning would play the same role
 //and never reaches this handler.
 exports.serveMaterialFile = async (req, res) => {
     try {
@@ -1041,7 +1054,7 @@ exports.reorderMaterials = async (req, res) => {
 
         //reuses the upload validation, so subject/grade/lesson are
         //checked the same way here as anywhere else
-        const fields = parseMaterialFields(req.body);
+        const fields = await parseMaterialFields(req.body);
 
         if (fields.error) {
             return res.status(400).json({

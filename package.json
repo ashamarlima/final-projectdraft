@@ -1,0 +1,14 @@
+{
+  "name": "smartedu-project",
+  "private": true,
+  "scripts": {
+    "test": "npm run test:client && npm run test:server",
+    "test:client": "npm --prefix client test",
+    "test:server": "npm --prefix server run test --ignore-scripts",
+    "capture:login": "playwright test e2e/login-capture.spec.js",
+    "capture:login:headed": "playwright test e2e/login-capture.spec.js --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

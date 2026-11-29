@@ -42,10 +42,10 @@ function NoteViewPage() {
 
   if (loading) {
     return (
-      <div className="py-20 text-center text-gray-500">
+      <div className="note-loading-page">
         <Loader2
           size={28}
-          className="mx-auto animate-spin mb-3"
+          className="stu-loading-icon"
         />
 
         Loading note...
@@ -55,15 +55,15 @@ function NoteViewPage() {
 
   if (error || !note) {
     return (
-      <div className="max-w-xl mx-auto py-16 text-center">
-        <p className="text-gray-700">
+      <div className="note-error-page">
+        <p className="note-error-page-text">
           {error || "Note not found"}
         </p>
 
         <button
           type="button"
           onClick={() => navigate("/notes")}
-          className="mt-5 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold cursor-pointer transition-colors"
+          className="stu-btn mt-5"
         >
           Back to notes
         </button>

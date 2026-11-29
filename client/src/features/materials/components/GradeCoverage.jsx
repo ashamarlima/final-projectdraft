@@ -17,17 +17,17 @@ function GradeCoverage({
     onGradeChange
 }) {
     return (
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-5">
+        <div className="crm-card mat-coverage-card">
 
             <div className="flex flex-wrap items-start justify-between gap-3">
 
                 <div>
 
-                    <h2 className="text-lg font-bold text-white">
+                    <h2 className="crm-section-title">
                         {subject} coverage by grade
                     </h2>
 
-                    <p className="text-sm text-gray-400 mt-1">
+                    <p className="crm-section-subtitle">
                         A student only sees the grade they
                         are enrolled in, so a grade holding
                         no PDFs shows them nothing.
@@ -40,7 +40,7 @@ function GradeCoverage({
                     <button
                         type="button"
                         onClick={() => onGradeChange("")}
-                        className="px-4 py-2 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 text-sm cursor-pointer transition-colors"
+                        className="crm-btn crm-btn-secondary crm-btn-sm"
                     >
                         Show all grades
                     </button>
@@ -49,7 +49,7 @@ function GradeCoverage({
             </div>
 
 
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="mat-coverage-grid">
 
                 {grades.map((grade) => {
                     const count =
@@ -72,24 +72,24 @@ function GradeCoverage({
                                         : String(grade)
                                 )
                             }
-                            className={`text-left px-4 py-3 rounded-lg border transition-colors cursor-pointer ${
+                            className={`mat-coverage-tile ${
                                 isActive
-                                    ? "bg-green-500 border-green-500 text-gray-950"
+                                    ? "mat-coverage-tile-active"
                                     : isEmpty
-                                        ? "bg-gray-800/40 border-amber-500/40 text-amber-300 hover:bg-gray-800"
-                                        : "bg-gray-800 border-gray-700 text-gray-200 hover:bg-gray-700"
+                                        ? "mat-coverage-tile-empty"
+                                        : "mat-coverage-tile-idle"
                             }`}
                         >
 
-                            <span className="block text-xs font-semibold uppercase tracking-wide opacity-80">
+                            <span className="mat-coverage-label">
                                 Grade {grade}
                             </span>
 
-                            <span className="block text-2xl font-bold mt-1">
+                            <span className="mat-coverage-value">
                                 {count}
                             </span>
 
-                            <span className="block text-xs opacity-70">
+                            <span className="mat-coverage-meta">
                                 {count === 1 ? "PDF" : "PDFs"}
                             </span>
 

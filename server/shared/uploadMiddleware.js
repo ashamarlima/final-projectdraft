@@ -7,6 +7,14 @@ const MEGABYTE = 1024 * 1024;
 const NOTE_FILE_SIZE = 10 * MEGABYTE;
 const MATERIAL_FILE_SIZE = 25 * MEGABYTE;
 
+//a profile picture is shrunk to a small square before it is stored, so the
+//upload itself does not need to be large
+const AVATAR_FILE_SIZE = 5 * MEGABYTE;
+
+//a marked test paper is a photo or a screenshot, shrunk before it is
+//stored, so the upload itself does not need to be large
+const PAPER_FILE_SIZE = 10 * MEGABYTE;
+
 const NOTE_TYPES = [
     'application/pdf',
     'text/plain',
@@ -74,7 +82,26 @@ const materialUpload = createUploader({
         'Only PDF and image files are supported'
 });
 
+//profile pictures: any raster image the browser can produce
+const avatarUpload = createUploader({
+    allowedTypes: IMAGE_MIME_TYPES,
+    maxFileSize: AVATAR_FILE_SIZE,
+    unsupportedMessage:
+        'A profile picture must be an image file'
+});
+
+//a photographed, marked test paper: an image only, because the mark it
+//backs is already a number
+const paperUpload = createUploader({
+    allowedTypes: IMAGE_MIME_TYPES,
+    maxFileSize: PAPER_FILE_SIZE,
+    unsupportedMessage:
+        'A marked test paper must be an image file'
+});
+
 module.exports = {
     noteUpload,
-    materialUpload
+    materialUpload,
+    avatarUpload,
+    paperUpload
 };

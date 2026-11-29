@@ -1,21 +1,29 @@
 import {
     useCallback,
     useEffect,
+    useRef,
     useState
 } from "react";
 
 import {
-    useNavigate
+    useNavigate,
+    useSearchParams
 } from "react-router-dom";
 
 import {
+    motion,
+    MotionConfig
+} from "framer-motion";
+
+import {
     ArrowLeft,
+    ArrowUpRight,
     ClipboardList,
     FileText,
-    Loader2,
-    RefreshCw,
+    Flame,
     Sparkles,
-    Trophy
+    Trophy,
+    Zap
 } from "lucide-react";
 
 import Quiz from "../notes/Quiz";
@@ -24,9 +32,80 @@ import {
     getNotes
 } from "../notes/notesAPI";
 
+import fixMojibake from "../../shared/text/fixMojibake";
+
 import {
     getQuizAttempts
 } from "../quizzes/quizzesAPI";
+
+import {
+    blurRise,
+    noteSpring,
+    staggerContainer,
+    useCountUp,
+    useTactile
+} from "../../shared/motion/variants";
+
+import {
+    SkeletonCard,
+    SkeletonHero
+} from "../../shared/motion/Skeletons";
+
+//How many consecutive the streak can read before it is called "hot".
+//Cosmetic only -- the number itself is computed from real submissions.
+const HOT_STREAK = 3;
+
+//how many consecutive days of submitted quizzes the streak is worth.
+//A streak is calendar days, local time, counting back from today (or
+//from yesterday when today has no submission yet).
+function streakFromAttempts(attempts) {
+    const days = new Set(
+        attempts
+            .filter(attempt => attempt.submittedAt)
+            .map(attempt => {
+                const date = new Date(
+                    attempt.submittedAt
+                );
+
+                return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+            })
+    );
+
+    if (days.size === 0) {
+        return 0;
+    }
+
+    const now = new Date();
+
+    const keyOf = date =>
+        `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+    //today counts; when nothing was submitted today the streak may
+    //still be alive from yesterday
+    let cursor = new Date(now);
+
+    if (!days.has(keyOf(cursor))) {
+        cursor = new Date(
+            now.getFullYear(),
+            now.getMonth(),
+            now.getDate() - 1
+        );
+    }
+
+    let streak = 0;
+
+    while (days.has(keyOf(cursor))) {
+        streak += 1;
+
+        cursor = new Date(
+            cursor.getFullYear(),
+            cursor.getMonth(),
+            cursor.getDate() - 1
+        );
+    }
+
+    return streak;
+}
 
 //Route page for /quizzes.
 //
@@ -37,6 +116,13 @@ import {
 //truth for quizzes.
 function QuizPage() {
     const navigate = useNavigate();
+
+    //a history row deep-links one graded attempt; the page then keeps the
+    //full result list so that attempt is on screen, and scrolls to it
+    const [searchParams] = useSearchParams();
+
+    const focusedAttemptId =
+        searchParams.get("attempt") || "";
 
     const [notes, setNotes] = useState([]);
     const [attempts, setAttempts] = useState([]);
@@ -115,228 +201,403 @@ function QuizPage() {
         load();
     };
 
+    //the streak the header celebrates: real submissions, consecutive days
+    const streak = streakFromAttempts(attempts);
+
+    //the streak counts up when it grows, and it is only "live" while the
+    //history is loaded (useCountUp animates only on change)
+    const animatedStreak = useCountUp(
+        streak,
+        !loading
+    );
+
     //the open quiz. The key resets the generated questions and the
     //chosen answers when a different note is picked.
     if (activeNote) {
         return (
-            <div className="space-y-6">
+            <MotionConfig reducedMotion="user">
+                <div className="stu-page">
 
-                <button
-                    type="button"
-                    onClick={handleBack}
-                    className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 cursor-pointer"
-                >
-                    <ArrowLeft size={16} />
-                    Back to quizzes
-                </button>
+                    <motion.button
+                        type="button"
+                        onClick={handleBack}
+                        whileHover={{ x: -2 }}
+                        whileTap={{ scale: 0.97 }}
+                        transition={noteSpring}
+                        className="stu-btn-back focus-visible:focus-ring"
+                    >
+                        <ArrowLeft size={16} />
+                        Back to quizzes
+                    </motion.button>
 
-                <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                    <div className="flex items-start gap-4">
+                    <motion.div
+                        variants={blurRise()}
+                        initial="hidden"
+                        animate="show"
+                        className="mv-hero min-h-0"
+                    >
+                        <span
+                            className="mv-hero-orb"
+                            aria-hidden="true"
+                        />
 
-                        <div className="w-11 h-11 shrink-0 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                            <Sparkles size={22} />
+                        <div className="flex items-center gap-4">
+                            <div className="mv-hero-spark">
+                                <Sparkles size={20} />
+                            </div>
+
+                            <div className="min-w-0">
+                                <h1 className="mv-hero-title truncate">
+                                    {activeNote.title}
+                                </h1>
+                            </div>
                         </div>
+                    </motion.div>
 
-                        <div className="min-w-0">
-                            <h1 className="text-xl font-bold text-gray-900">
-                                {activeNote.title}
-                            </h1>
+                    <motion.div
+                        variants={blurRise(0.05)}
+                        initial="hidden"
+                        animate="show"
+                    >
+                        <Quiz
+                            key={activeNote._id}
+                            noteId={activeNote._id}
+                            autoGenerate
+                        />
+                    </motion.div>
 
-                            <p className="text-sm text-gray-500 mt-2 line-clamp-2">
-                                {activeNote.preview}
-                            </p>
-                        </div>
-
-                    </div>
                 </div>
-
-                <Quiz
-                    key={activeNote._id}
-                    noteId={activeNote._id}
-                    autoGenerate
-                />
-
-            </div>
+            </MotionConfig>
         );
     }
 
     return (
-        <div className="space-y-6">
+        <MotionConfig reducedMotion="user">
+            <div className="stu-page">
 
-            <div className="flex items-start justify-between gap-4">
-
-                <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
-                        Quizzes
-                    </h1>
-
-                    <p className="text-sm text-gray-500 mt-1">
-                        Pick one of your study notes and
-                        the AI will write a quiz from it.
-                    </p>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={load}
-                    disabled={loading}
-                    className="inline-flex items-center gap-2 text-sm text-gray-500 hover:text-gray-800 disabled:opacity-50 cursor-pointer"
+                <motion.div
+                    variants={staggerContainer()}
+                    initial="hidden"
+                    animate="show"
                 >
-                    <RefreshCw size={14} />
-                    Refresh
-                </button>
 
-            </div>
+                    {/* ---- hero ------------------------------------------------ */}
+                    <motion.div variants={blurRise(0)}>
+                        <div className="mv-hero">
 
-            {error && (
-                <div className="bg-red-50 border border-red-200 text-red-700 rounded-xl px-4 py-3 text-sm">
-                    {error}
-                </div>
-            )}
+                            <span
+                                className="mv-hero-orb"
+                                aria-hidden="true"
+                            />
 
-            {loading ? (
-                <div className="bg-white border border-gray-200 rounded-2xl shadow-sm py-16 text-center text-gray-500">
+                            <div>
+                                <h1 className="mv-hero-title">
+                                    Quizzes
+                                </h1>
 
-                    <Loader2
-                        size={26}
-                        className="mx-auto animate-spin mb-3"
-                    />
-
-                    Loading your quizzes...
-
-                </div>
-
-            ) : notes.length === 0 ? (
-                <div className="bg-white border border-gray-200 rounded-2xl shadow-sm py-16 text-center">
-
-                    <ClipboardList
-                        size={46}
-                        className="mx-auto text-gray-300 mb-4"
-                    />
-
-                    <p className="text-gray-500">
-                        No quizzes yet. Upload a study note
-                        and the AI will build a quiz from it.
-                    </p>
-
-                    <button
-                        type="button"
-                        onClick={() => navigate("/notes")}
-                        className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold cursor-pointer transition-colors"
-                    >
-                        <FileText size={16} />
-                        Go to Study Notes
-                    </button>
-
-                </div>
-
-            ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-
-                    {notes.map((note) => {
-                        const best = bestResults[note._id];
-
-                        return (
-                            <div
-                                key={note._id}
-                                className="bg-white border border-gray-200 rounded-2xl p-5 shadow-sm flex flex-col"
-                            >
-
-                                <div className="w-11 h-11 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                                    <ClipboardList size={22} />
-                                </div>
-
-                                <h2 className="text-lg font-bold text-gray-900 mt-5">
-                                    {note.title}
-                                </h2>
-
-                                <p className="text-sm text-gray-500 mt-1 line-clamp-2">
-                                    {note.preview}
+                                <p className="mv-hero-subtitle">
+                                    Pick one of your notes
+                                    and the AI will write a
+                                    quiz from it.
                                 </p>
-
-                                <p className="text-xs text-gray-400 mt-3">
-                                    {note.characters} characters
-                                </p>
-
-                                {best && (
-                                    <p className="text-xs font-semibold text-green-600 mt-2">
-                                        Best: {best.correct} /{" "}
-                                        {best.total}
-                                    </p>
-                                )}
-
-                                <div className="mt-auto pt-5">
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setActiveNote(note)
-                                        }
-                                        className="w-full py-2.5 rounded-xl bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold cursor-pointer transition-colors"
-                                    >
-                                        Start Quiz
-                                    </button>
-                                </div>
-
                             </div>
-                        );
-                    })}
 
-                </div>
-            )}
+                            {/* the streak insight, in the "revenue up
+                                36%" position of the reference design.
+                                A streak of zero stays quiet rather than
+                                celebrating nothing. */}
+                            <div className="mv-hero-insight">
+                                <div className="min-w-0">
+                                    <p className="truncate text-lg font-bold leading-snug">
+                                        {streak >= HOT_STREAK
+                                            ? `${animatedStreak}-day streak — you're on fire!`
+                                            : streak > 0
+                                                ? `${animatedStreak} day${animatedStreak === 1 ? "" : "s"} streak. Keep it up!`
+                                                : "Answer a quiz today to start a streak"}
+                                    </p>
+                                </div>
 
-            {!loading && attempts.length > 0 && (
-                <div className="bg-white border border-gray-200 rounded-2xl shadow-sm overflow-hidden">
+                                {streak > 0 && (
+                                    <span className="mv-hero-spark">
+                                        <Flame size={20} />
+                                    </span>
+                                )}
+                            </div>
 
-                    <div className="px-6 py-4 border-b border-gray-200 flex items-center gap-2">
-                        <Trophy
-                            size={18}
-                            className="text-blue-600"
-                        />
+                        </div>
+                    </motion.div>
 
-                        <h2 className="text-lg font-bold text-gray-900">
-                            Recent results
-                        </h2>
-                    </div>
+                    {/* ---- error ------------------------------------------------ */}
+                    {error && (
+                        <motion.div
+                            variants={blurRise(0.05)}
+                            className="stu-alert-error"
+                        >
+                            {error}
+                        </motion.div>
+                    )}
 
-                    <ul className="divide-y divide-gray-100">
-                        {attempts
-                            .slice(0, 6)
-                            .map((attempt) => (
-                                <li
-                                    key={attempt._id}
-                                    className="px-6 py-4 flex items-center justify-between gap-4"
-                                >
+                    {/* ---- skeleton: shaped like what is coming -------------------- */}
+                    {loading && (
+                        <>
+                            <SkeletonHero />
 
-                                    <div className="min-w-0">
-                                        <p className="font-medium text-gray-900 truncate">
-                                            {attempt.noteTitle}
-                                        </p>
+                            <div className="stu-quiz-grid">
+                                {[1, 2, 3].map(index => (
+                                    <SkeletonCard
+                                        key={index}
+                                    />
+                                ))}
+                            </div>
+                        </>
+                    )}
 
-                                        <p className="text-xs text-gray-400 mt-1">
-                                            {attempt.submittedAt
-                                                ? new Date(
-                                                      attempt.submittedAt
-                                                  ).toLocaleDateString()
-                                                : ""}
+                    {/* ---- empty --------------------------------------------------- */}
+                    {!loading && notes.length === 0 && (
+                        <motion.div
+                            variants={blurRise()}
+                            className="stu-empty"
+                        >
+                            <ClipboardList
+                                size={46}
+                                className="stu-empty-icon"
+                            />
 
-                                            {" · +"}
-                                            {attempt.xpAwarded} XP
-                                        </p>
+                            <p className="stu-empty-text">
+                                No quizzes yet. Upload a
+                                study note and the AI will
+                                build a quiz from it.
+                            </p>
+
+                            <motion.button
+                                type="button"
+                                onClick={() =>
+                                    navigate("/notes")
+                                }
+                                whileHover={{ scale: 1.02 }}
+                                whileTap={{ scale: 0.97 }}
+                                transition={noteSpring}
+                                className="mv-btn mt-5"
+                            >
+                                <FileText size={16} />
+                                Go to Study Notes
+                            </motion.button>
+                        </motion.div>
+                    )}
+
+                    {/* ---- quiz cards, staggered in -------------------------------- */}
+                    {!loading && notes.length > 0 && (
+                        <motion.div
+                            className="stu-quiz-grid"
+                            variants={staggerContainer()}
+                        >
+                            {notes.map(note => (
+                                <QuizNoteCard
+                                    key={note._id}
+                                    note={note}
+                                    best={
+                                        bestResults[
+                                            note._id
+                                        ]
+                                    }
+                                    onStart={() =>
+                                        setActiveNote(
+                                            note
+                                        )
+                                    }
+                                />
+                            ))}
+                        </motion.div>
+                    )}
+
+                    {/* ---- recent results ------------------------------------------ */}
+                    {!loading &&
+                        attempts.length > 0 && (
+                            <motion.div
+                                variants={blurRise(
+                                    0.1
+                                )}
+                                className="stu-list-card"
+                            >
+                                <div className="stu-list-head">
+                                    <div className="mv-icon-tile">
+                                        <Trophy
+                                            size={18}
+                                        />
                                     </div>
 
-                                    <span className="shrink-0 text-sm font-semibold text-blue-600">
-                                        {attempt.correct} /{" "}
-                                        {attempt.total}
-                                    </span>
+                                    <h2 className="stu-card-title">
+                                        Recent results
+                                    </h2>
+                                </div>
 
-                                </li>
-                            ))}
-                    </ul>
+                                <ul className="stu-list">
+                                    {(focusedAttemptId
+                                        ? attempts
+                                        : attempts.slice(0, 6)
+                                    ).map(attempt => (
+                                        <AttemptRow
+                                            key={attempt._id}
+                                            attempt={attempt}
+                                            focused={
+                                                attempt._id ===
+                                                focusedAttemptId
+                                            }
+                                        />
+                                    ))}
+                                </ul>
+                            </motion.div>
+                        )}
 
+                </motion.div>
+
+            </div>
+        </MotionConfig>
+    );
+}
+
+//one quiz card: a glass tile that lifts on hover, presses down on tap,
+//and morphs its icon badge through the shared Jitter family
+function QuizNoteCard({
+    note,
+    best,
+    onStart
+}) {
+    const tactile = useTactile();
+
+    return (
+        <motion.div
+            variants={blurRise()}
+            {...tactile}
+            onClick={onStart}
+            className="stu-quiz-card cursor-pointer"
+        >
+            <div className="flex items-center justify-between">
+                <div className="mv-icon-tile">
+                    <ClipboardList size={22} />
                 </div>
-            )}
 
-        </div>
+                {best && (
+                    <span
+                        className={
+                            `mv-pill ${best.ratio >= 0.8 ? "mv-pill-green" : "mv-pill-slate"}`
+                        }
+                    >
+                        {best.correct} / {best.total}
+                    </span>
+                )}
+            </div>
+
+            <h2 className="stu-unit-title mt-3">
+                {fixMojibake(note.title)}
+            </h2>
+
+            <p className="stu-preview">
+                {fixMojibake(note.preview)}
+            </p>
+
+            <p className="stu-hint mt-3">
+                {note.characters} characters
+            </p>
+
+            <div className="stu-card-action">
+                {/* the arrow springs open as the card is hovered, the
+                    notes rows' same slide-in */}
+                <span className="mv-btn-soft group w-full justify-center">
+                    Start Quiz
+                    <ArrowUpRight
+                        size={14}
+                        className="transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                    />
+                </span>
+            </div>
+        </motion.div>
+    );
+}
+
+//one graded attempt, in the reference list's icon-row style
+function AttemptRow({ attempt, focused = false }) {
+    const ratio =
+        attempt.total > 0
+            ? attempt.correct / attempt.total
+            : 0;
+
+    const rowRef = useRef(null);
+
+    //when the page was opened from a history row, bring that result into
+    //view once instead of leaving it below the fold
+    useEffect(() => {
+        if (!focused) {
+            return;
+        }
+
+        const frame = requestAnimationFrame(() => {
+            rowRef.current?.scrollIntoView({
+                block: "center",
+                behavior: "smooth"
+            });
+        });
+
+        return () => cancelAnimationFrame(frame);
+    }, [focused]);
+
+    return (
+        <motion.li
+            ref={rowRef}
+            variants={blurRise()}
+            className={`stu-list-item group ${
+                focused ? "stu-list-item-focus" : ""
+            }`}
+        >
+            <div className="mv-icon-tile">
+                <ClipboardList size={18} />
+            </div>
+
+            <div className="min-w-0">
+                <p className="stu-list-title truncate">
+                    {fixMojibake(
+                        attempt.noteTitle ||
+                            attempt.materialTitle ||
+                            "Quiz result"
+                    )}
+                </p>
+
+                <p className="stu-hint mt-1">
+                    {attempt.submittedAt
+                        ? new Date(
+                              attempt.submittedAt
+                          ).toLocaleDateString(
+                              undefined,
+                              {
+                                  month: "short",
+                                  day: "numeric",
+                                  year: "numeric"
+                              }
+                          )
+                        : ""}
+                </p>
+            </div>
+
+            {/* XP chips slide in a touch as the row is hovered, the
+                notes-page arrows' gesture at list scale */}
+            <div className="ml-auto flex shrink-0 items-center gap-2 transition-transform duration-200 group-hover:-translate-x-0.5">
+                {attempt.xpAwarded > 0 && (
+                    <span className="mv-pill mv-pill-blue">
+                        <Zap size={12} />
+                        +{attempt.xpAwarded} XP
+                    </span>
+                )}
+
+                <span
+                    className={
+                        `mv-pill ${ratio >= 0.8 ? "mv-pill-green" : "mv-pill-slate"}`
+                    }
+                >
+                    {attempt.correct} /{" "}
+                    {attempt.total}
+                </span>
+            </div>
+        </motion.li>
     );
 }
 

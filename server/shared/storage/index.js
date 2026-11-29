@@ -4,8 +4,8 @@
 //of the app never learns which provider is in use. The driver is chosen by
 //the STORAGE_DRIVER environment variable:
 //
-//   local          the filesystem (default, no account needed)
-//   supabase       Supabase Storage (chosen for this project)
+//   mongodb        MongoDB GridFS (default: the database the app already uses)
+//   local          the filesystem (handy for development)
 //
 //A driver must provide:
 //   putObject({ key, body, contentType })   -> { key, sizeBytes }
@@ -14,15 +14,15 @@
 //   createViewUrl({ key, expiresIn, ... })  -> { url, expiresIn, provider }
 
 const localDriver = require('./localDriver');
-const supabaseDriver = require('./supabaseDriver');
+const mongoDriver = require('./mongoDriver');
 
 const DRIVERS = {
     local: localDriver,
-    supabase: supabaseDriver
+    mongodb: mongoDriver
 };
 
 function getStorageDriver(
-    name = process.env.STORAGE_DRIVER || 'local'
+    name = process.env.STORAGE_DRIVER || 'mongodb'
 ) {
     const driver = DRIVERS[String(name).toLowerCase()];
 

@@ -36,7 +36,7 @@ dotenv.config();
 
 const mongoose = require('mongoose');
 
-const LessonMaterial = require('../features/materials/LessonMaterial');
+const LessonMaterial = require('../features/materials/models/LessonMaterial');
 
 const {
     getStorageDriver,

@@ -66,20 +66,33 @@ export const askQuestion = async (
   return data.answer;
 };
 
-//generate flashcards: [{ question, answer }]
+//generate flashcards from one slice of a note: [{ question, answer }],
+//with the slice the server actually used and the source's slice count
 export const generateFlashcards = async (
-  noteId
+  noteId,
+  { sliceIndex = 0, askedQuestions = [] } = {}
 ) => {
   const { data } = await apiClient.post(
     "/notes-ai/flashcards",
-    { noteId }
+    {
+      noteId,
+      sliceIndex,
+      ...(askedQuestions.length
+        ? { askedQuestions }
+        : {})
+    }
   );
 
-  return data.flashcards || [];
+  return {
+    flashcards: data.flashcards || [],
+    sliceIndex: data.sliceIndex ?? 0,
+    totalSlices: data.totalSlices ?? 1
+  };
 };
 
 //quiz generation and grading live in ../quizzes/quizzesAPI, because the
 //server stores and marks each attempt so that it can award XP
+//(the quiz generator takes the same sliceIndex / askedQuestions options)
 
 export const deleteNote = async (noteId) => {
   const { data } = await apiClient.delete(

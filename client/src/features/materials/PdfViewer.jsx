@@ -15,7 +15,8 @@ function PdfViewer({
   url,
   loading,
   error,
-  onClose
+  onClose,
+  children
 }) {
   //Escape closes the viewer, matching the video modal
   useEffect(() => {
@@ -36,25 +37,29 @@ function PdfViewer({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+      className="mat-overlay"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-5xl h-[90vh] bg-white rounded-xl overflow-hidden shadow-2xl flex flex-col"
+        className="mat-sheet"
         onClick={(event) =>
           event.stopPropagation()
         }
       >
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-gray-200">
+        <div className="mat-sheet-head">
 
           <div className="min-w-0">
 
-            <p className="font-semibold text-gray-900 truncate">
+            <p className="mat-sheet-kicker">
+              Focused reading
+            </p>
+
+            <p className="mat-sheet-title">
               {material?.title}
             </p>
 
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="mat-sheet-meta">
               {material?.subject} · Grade{" "}
               {material?.grade} · Lesson{" "}
               {material?.lesson}
@@ -63,14 +68,14 @@ function PdfViewer({
           </div>
 
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="mat-sheet-actions">
 
             {url && (
               <a
                 href={url}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-50 text-blue-600 text-sm font-medium hover:bg-blue-100 transition-colors"
+                className="mat-newtab"
               >
                 <ExternalLink size={14} />
                 New tab
@@ -80,7 +85,7 @@ function PdfViewer({
             <button
               type="button"
               onClick={onClose}
-              className="p-1 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors cursor-pointer"
+              className="mat-close"
               aria-label="Close PDF"
             >
               <X size={22} />
@@ -91,24 +96,28 @@ function PdfViewer({
         </div>
 
 
-        {/* Body */}
-        <div className="flex-1 bg-gray-100 min-h-0">
+        {/* Body. A caller that needs the richer reader (clickable
+            questions) passes it as children; otherwise this stays the plain
+            inline PDF. */}
+        <div className="mat-sheet-body">
 
-          {loading ? (
-            <div className="h-full flex flex-col items-center justify-center text-gray-500">
+          {children ? (
+            children
+          ) : loading ? (
+            <div className="mat-state">
 
               <Loader2
                 size={28}
-                className="animate-spin mb-3"
+                className="mat-state-icon"
               />
 
               Preparing the PDF...
             </div>
 
           ) : error ? (
-            <div className="h-full flex items-center justify-center px-6 text-center">
+            <div className="mat-error">
 
-              <p className="text-sm text-red-600">
+              <p className="mat-error-text">
                 {error}
               </p>
 
@@ -118,7 +127,7 @@ function PdfViewer({
             <iframe
               src={url}
               title={material?.title || "PDF"}
-              className="w-full h-full border-0"
+              className="mat-frame"
             />
           )}
 

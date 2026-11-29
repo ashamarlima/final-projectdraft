@@ -1,27 +1,24 @@
 import { useRef } from "react";
 import { X, Check } from "lucide-react";
 import { readFormValues } from "../../shared/form/readFormValues";
+import { termsFor } from "../../shared/grades/grades";
 
-//Like the user form, the grade fields are uncontrolled and their values
-//are read once on submit, so typing a grade does not re-render the user
-//table behind the modal. The modal unmounts when it closes, so
-//`defaultValue` re-applies (and prefills from the student) on each open.
+const TERM_FIELDS = [
+  { key: "term1", label: "Term 1" },
+  { key: "term2", label: "Term 2" }
+];
+
 function GradeModel({
   isOpen,
   closeModel,
   student,
+  courses = [],
   onSubmit,
   loading
 }) {
   const formRef = useRef(null);
 
   if (!isOpen || !student) return null;
-
-  const subjects = [
-    "Math",
-    "Literature",
-    "Science"
-  ];
 
   const handleFormSubmit = (event) => {
     event.preventDefault();
@@ -30,19 +27,25 @@ function GradeModel({
   };
 
   return (
-    <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+    <div className="grd-overlay">
 
       {/* Modal Container */}
-      <div className="bg-gray-900 rounded-lg shadow-2xl max-w-xl w-full border border-gray-800">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Grade student"
+        className="grd-modal max-w-xl"
+      >
 
         {/* Header */}
-        <div className="flex justify-between items-center p-6 border-b border-gray-800">
+        <div className="grd-modal-head">
+
           <div>
-            <h2 className="text-2xl font-bold text-white">
+            <h2 className="grd-modal-title">
               Grade Student
             </h2>
 
-            <p className="text-sm text-gray-400 mt-1">
+            <p className="grd-modal-subtitle">
               {student.name} — Classroom {student.classroom}
             </p>
           </div>
@@ -50,43 +53,81 @@ function GradeModel({
           <button
             type="button"
             onClick={closeModel}
-            className="text-gray-400 hover:text-white hover:bg-gray-800 p-1 rounded-full transition-all cursor-pointer"
+            aria-label="Close"
+            className="grd-modal-close"
           >
-            <X size={24} />
+            <X size={22} />
           </button>
+
         </div>
 
-        {/* Grade Fields */}
-        <form ref={formRef} onSubmit={handleFormSubmit} className="p-6">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+        {/* Two term marks per course, so a course a teacher posts is
+            gradeable without this dialog changing. */}
+        <form ref={formRef} onSubmit={handleFormSubmit} className="grd-modal-body">
+          {courses.length === 0 ? (
+            <p className="grd-hint">
+              No courses have been posted yet. A teacher's
+              course appears here once it is posted, and you
+              can then grade this student in it.
+            </p>
+          ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-            {subjects.map((subject) => (
-              <div key={subject}>
-                <label className="block text-gray-300 font-medium mb-2">
-                  {subject}
-                </label>
+            {courses.map((course) => {
+              const marks = termsFor(student, course);
 
-                <input
-                  name={subject}
-                  type="number"
-                  min="0"
-                  max="100"
-                  defaultValue={student[subject] ?? ""}
-                  placeholder="0 - 100"
-                  className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
-                />
-              </div>
-            ))}
+              return (
+                <div key={course}>
+
+                  <p className="grd-label">
+                    {course}
+                  </p>
+
+                  <div className="grid grid-cols-2 gap-3">
+
+                    {TERM_FIELDS.map(({ key, label }) => (
+                      <div key={key}>
+
+                        <label className="text-xs font-medium text-[var(--text-h)]">
+                          {label}
+                        </label>
+
+                        <input
+                          name={`${key}:${course}`}
+                          aria-label={`${course} ${label}`}
+                          type="number"
+                          min="0"
+                          max="100"
+                          defaultValue={marks[key] ?? ""}
+                          placeholder="Not graded"
+                          className="grd-input"
+                        />
+
+                      </div>
+                    ))}
+
+                  </div>
+
+                </div>
+              );
+            })}
 
           </div>
+          )}
+
+          <p className="mt-4 text-xs text-[var(--text-soft)]">
+            Leave a term empty to clear that mark. A term
+            contributes its value as XP, so only an
+            improvement earns more.
+          </p>
 
           {/* Buttons */}
-          <div className="flex gap-3 mt-8">
+          <div className="mt-8 flex gap-3">
 
             <button
               type="button"
               onClick={closeModel}
-              className="flex-1 px-4 py-2.5 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 transition-all cursor-pointer font-medium"
+              className="grd-btn grd-btn-secondary flex-1"
             >
               Cancel
             </button>
@@ -94,14 +135,11 @@ function GradeModel({
             <button
               type="submit"
               disabled={loading}
-              className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 border border-gray-700 bg-green-500 hover:bg-green-400 text-gray-900 rounded-lg transition-all font-semibold cursor-pointer disabled:opacity-50"
+              className="grd-btn grd-btn-primary flex-1"
             >
-              <Check size={20} />
+              <Check size={18} />
 
-              {loading
-                ? "Saving..."
-                : "Save Grades"
-              }
+              {loading ? "Saving..." : "Save Grades"}
             </button>
 
           </div>

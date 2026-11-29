@@ -296,6 +296,121 @@ async function imageToPdf(buffer) {
     return Buffer.from(await document.save());
 }
 
+//The longest edge of a stored profile picture, and its JPEG quality. Small
+//enough that the data-uri rides along with the account in every user
+//response without bloating it.
+const AVATAR_MAX_EDGE = 256;
+const AVATAR_JPEG_QUALITY = 80;
+
+//Turn an uploaded picture into a small, square JPEG data-uri.
+//
+//The bytes decide whether it is an image at all (detectRasterImage), then
+//sharp crops it to a centred square and encodes it once. Keeping the
+//picture as a data-uri means the account carries its own image and needs
+//no file route of its own.
+async function avatarDataUri(buffer) {
+    if (!detectRasterImage(buffer)) {
+        throw imageReadError();
+    }
+
+    try {
+        const jpeg = await sharp(buffer)
+            //apply the same EXIF rotation the other paths do, so a
+            //portrait phone photo is not stored on its side
+            .rotate()
+            .resize({
+                width: AVATAR_MAX_EDGE,
+                height: AVATAR_MAX_EDGE,
+                fit: 'cover',
+                position: 'centre'
+            })
+            .jpeg({ quality: AVATAR_JPEG_QUALITY })
+            .toBuffer();
+
+        return `data:image/jpeg;base64,${jpeg.toString(
+            'base64'
+        )}`;
+    } catch (error) {
+        throw imageReadError(error);
+    }
+}
+
+//The profile background is wide rather than square: it fills the header
+//of a profile, so it is cropped to a landscape band. The stored width is
+//larger than the avatar's because the cover is drawn across the page,
+//while staying modest enough for the account responses that carry it.
+const COVER_WIDTH = 1440;
+const COVER_HEIGHT = 540;
+const COVER_JPEG_QUALITY = 72;
+
+//Turn an uploaded picture into a wide JPEG data-uri for a profile
+//background. Same contract as avatarDataUri: the bytes decide whether it
+//is an image at all, then sharp applies the EXIF rotation, crops to the
+//band and encodes it once.
+async function coverDataUri(buffer) {
+    if (!detectRasterImage(buffer)) {
+        throw imageReadError();
+    }
+
+    try {
+        const jpeg = await sharp(buffer)
+            .rotate()
+            .resize({
+                width: COVER_WIDTH,
+                height: COVER_HEIGHT,
+                fit: 'cover',
+                position: 'centre'
+            })
+            .jpeg({ quality: COVER_JPEG_QUALITY })
+            .toBuffer();
+
+        return `data:image/jpeg;base64,${jpeg.toString(
+            'base64'
+        )}`;
+    } catch (error) {
+        throw imageReadError(error);
+    }
+}
+
+//A photographed, marked test paper.
+//
+//It is read at a larger size than a profile picture: the student has to be
+//able to read the teacher's comments on the page, which is the whole point
+//of keeping it. The longest edge is still capped so one paper stays a few
+//hundred kilobytes rather than several megabytes.
+const PAPER_MAX_EDGE = 1600;
+const PAPER_JPEG_QUALITY = 78;
+
+//Turn an uploaded picture into a JPEG data-uri of a marked paper. Same
+//contract as avatarDataUri: the bytes decide whether it is an image at all,
+//then sharp applies the EXIF rotation and encodes it once.
+async function paperDataUri(buffer) {
+    if (!detectRasterImage(buffer)) {
+        throw imageReadError();
+    }
+
+    try {
+        const jpeg = await sharp(buffer)
+            .rotate()
+            .resize({
+                width: PAPER_MAX_EDGE,
+                height: PAPER_MAX_EDGE,
+                fit: 'inside',
+
+                //a screenshot that is already small is kept as it is
+                withoutEnlargement: true
+            })
+            .jpeg({ quality: PAPER_JPEG_QUALITY })
+            .toBuffer();
+
+        return `data:image/jpeg;base64,${jpeg.toString(
+            'base64'
+        )}`;
+    } catch (error) {
+        throw imageReadError(error);
+    }
+}
+
 //A compact JPEG of the image, base64-encoded for a vision request.
 //
 //Everything becomes one known format here: Gemini reads PNG, JPEG, WEBP,
@@ -332,5 +447,8 @@ module.exports = {
     detectRasterImage,
     imageToPdf,
     imageForAi,
+    avatarDataUri,
+    coverDataUri,
+    paperDataUri,
     imageReadError
 };

@@ -1,0 +1,929 @@
+/* Staff CRM design system.
+ *
+ * An academic register, not a SaaS dashboard: a charcoal rail, a warm
+ * paper canvas, serif page titles, hairline rules and one oxblood accent.
+ * Depth comes from rules and spacing, never from gradients or glass.
+ *
+ * @reference pulls Tailwind's theme and utilities in without emitting them
+ * again, which is what lets @apply work in a file that is not the one
+ * importing tailwindcss.
+ */
+@reference "tailwindcss";
+
+@layer components {
+
+    /* ---- shell ------------------------------------------------------- */
+
+    .crm-shell {
+        @apply flex h-screen w-full overflow-hidden;
+        background: var(--bg);
+        color: var(--text);
+    }
+
+    /* ---- the icon rail ------------------------------------------------ */
+
+    .crm-rail {
+        @apply relative z-10 flex h-full w-16 shrink-0 flex-col items-center pb-4 pt-4;
+        background: var(--ink);
+        border-right: 1px solid var(--ink);
+    }
+
+    .crm-rail-nav {
+        @apply flex flex-1 flex-col items-center justify-center gap-2;
+    }
+
+    .crm-rail-item {
+        @apply relative flex h-10 w-10 cursor-pointer items-center justify-center rounded-[2px] transition-colors duration-150;
+        color: #b8ad9b;
+    }
+
+    .crm-rail-item:hover {
+        background: rgba(247, 242, 231, 0.09);
+        color: var(--ink-contrast);
+    }
+
+    .crm-rail-item-active {
+        background: var(--ink-contrast);
+        color: var(--ink);
+    }
+
+    .crm-rail-item-active:hover {
+        background: var(--ink-contrast);
+        color: var(--ink);
+    }
+
+    .crm-rail-item-danger {
+        color: #c9978f;
+    }
+
+    .crm-rail-item-danger:hover {
+        background: rgba(123, 51, 44, 0.28);
+        color: #f1c8c1;
+    }
+
+    .crm-rail-tip {
+        @apply pointer-events-none absolute left-[calc(100%+12px)] top-1/2 z-20 -translate-y-1/2 whitespace-nowrap rounded-[2px] border px-3 py-1.5 text-[11px] font-semibold tracking-wide opacity-0 transition-opacity duration-150;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .crm-rail-item:hover .crm-rail-tip,
+    .crm-rail-item:focus-visible .crm-rail-tip {
+        @apply opacity-100;
+    }
+
+    .crm-rail-footer {
+        @apply flex flex-col items-center gap-2 pt-3;
+        border-top: 1px solid rgba(247, 242, 231, 0.14);
+    }
+
+    /* ---- the contextual header ---------------------------------------- */
+
+    .crm-header {
+        @apply flex h-[4.5rem] shrink-0 items-center gap-5 border-b px-6 lg:px-8;
+        background: var(--bg);
+        border-color: var(--border);
+    }
+
+    .crm-header-brand {
+        @apply flex shrink-0 items-center gap-2.5;
+    }
+
+    .crm-brand-mark {
+        @apply flex h-9 w-9 items-center justify-center rounded-[2px] border text-[12px] font-semibold tracking-[0.08em];
+        border-color: var(--text);
+        color: var(--text);
+        font-family: var(--heading);
+        background: transparent;
+    }
+
+    .crm-brand-name {
+        @apply text-[20px] leading-none tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    /*The section's pages are text tabs on a rule, not a pill tray.*/
+    .crm-topnav {
+        @apply flex flex-1 items-stretch justify-center gap-6 self-stretch overflow-x-auto;
+    }
+
+    .crm-topnav-tab {
+        @apply cursor-pointer whitespace-nowrap border-b-2 px-0.5 pt-1 text-[13px] font-medium transition-colors;
+        border-color: transparent;
+        color: var(--text-h);
+    }
+
+    .crm-topnav-tab:hover {
+        color: var(--text);
+    }
+
+    .crm-topnav-tab-active {
+        border-color: var(--accent);
+        color: var(--text);
+        font-weight: 600;
+    }
+
+    .crm-header-actions {
+        @apply flex shrink-0 items-center gap-3;
+    }
+
+    .crm-user-chip {
+        @apply flex cursor-pointer items-center gap-2 rounded-[2px] border py-1 pl-1 pr-3 transition-colors;
+        background: transparent;
+        border-color: var(--border);
+    }
+
+    .crm-user-chip:hover {
+        border-color: var(--border-strong);
+        background: var(--surface);
+    }
+
+    .crm-user-avatar {
+        @apply flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full;
+        background: var(--surface-2);
+        color: var(--text-soft);
+    }
+
+    .crm-user-name {
+        @apply max-w-[140px] truncate text-[11px] font-semibold tracking-wide;
+        color: var(--text);
+    }
+
+    .crm-main {
+        @apply flex h-full min-w-0 flex-1 flex-col overflow-hidden;
+    }
+
+    .crm-content {
+        @apply flex-1 overflow-y-auto p-5 lg:p-8;
+        background: var(--bg);
+    }
+
+    .crm-frame {
+        @apply mx-auto flex w-full max-w-[1560px] flex-col items-stretch;
+    }
+
+    /* ---- typography -------------------------------------------------- */
+
+    .crm-page-head {
+        @apply mb-7 flex flex-wrap items-end justify-between gap-4 border-b pb-5 text-left;
+        border-color: var(--border);
+    }
+
+    .crm-page-kicker {
+        @apply mb-2 text-[10px] font-semibold uppercase tracking-[0.18em];
+        color: var(--accent);
+    }
+
+    .crm-page-title {
+        @apply text-[clamp(1.8rem,2.2vw,2.35rem)] leading-[1.05] tracking-[-0.025em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+    }
+
+    .crm-page-subtitle {
+        @apply mt-2 text-[13px] leading-6;
+        color: var(--text-soft);
+    }
+
+    .crm-section-title {
+        @apply text-[19px] leading-tight tracking-[-0.015em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .crm-section-subtitle {
+        @apply mt-1 text-[13px] leading-5;
+        color: var(--text-soft);
+    }
+
+    .crm-label {
+        @apply mb-2 block text-[11px] font-semibold uppercase tracking-[0.1em];
+        color: var(--text-soft);
+    }
+
+    .crm-muted {
+        @apply text-[13px];
+        color: var(--text-soft);
+    }
+
+    .crm-card-kicker {
+        @apply text-[10px] font-semibold uppercase tracking-[0.16em];
+        color: var(--text-h);
+    }
+
+    /* ---- cards ------------------------------------------------------- */
+
+    .crm-card {
+        @apply rounded-[3px] border;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .crm-card-pad {
+        @apply p-6;
+    }
+
+    .crm-card-head {
+        @apply flex flex-wrap items-center justify-between gap-4 border-b px-6 py-5 text-left;
+        border-color: var(--border);
+    }
+
+    .crm-card-heading {
+        @apply flex items-start gap-4;
+    }
+
+    .crm-card-index {
+        @apply pt-1 text-[10px] font-semibold tracking-[0.16em];
+        color: var(--accent);
+    }
+
+    .crm-stat {
+        @apply flex items-start justify-between gap-4 rounded-[3px] border p-5 text-left transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border);
+        border-top: 2px solid var(--text);
+    }
+
+    .crm-stat-button {
+        @apply cursor-pointer;
+    }
+
+    .crm-stat-button:hover {
+        background: var(--surface-2);
+    }
+
+    .crm-stat-selected {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        border-top-color: var(--accent);
+    }
+
+    .crm-stat-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.12em];
+        color: var(--text-soft);
+    }
+
+    .crm-stat-value {
+        @apply mt-2 text-[2rem] leading-none tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .crm-stat-desc {
+        @apply mt-2 text-[11px] leading-4;
+        color: var(--text-h);
+    }
+
+    .crm-stat-icon {
+        @apply flex h-8 w-8 shrink-0 items-center justify-center;
+        color: var(--text-h);
+    }
+
+    /* Old tint names are kept so every page compiles, but the palette is
+       now deliberately uniform: a register does not colour-code its sums. */
+    .crm-tint-blue,
+    .crm-tint-green,
+    .crm-tint-amber,
+    .crm-tint-purple,
+    .crm-tint-red,
+    .crm-tint-indigo,
+    .crm-tint-cyan {
+        background: transparent;
+        color: var(--text-h);
+    }
+
+    /* ---- dashboard ledger -------------------------------------------- */
+
+    .crm-ledger {
+        @apply overflow-hidden rounded-[3px] border;
+        background: var(--surface);
+        border-color: var(--border);
+    }
+
+    .crm-ledger-head {
+        @apply flex flex-wrap items-end justify-between gap-4 border-b px-6 py-5;
+        border-color: var(--border);
+    }
+
+    .crm-ledger-grid {
+        @apply grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6;
+    }
+
+    .crm-metric {
+        @apply relative border-b border-r p-5;
+        border-color: var(--border);
+    }
+
+    .crm-metric:nth-child(2n) {
+        border-right-width: 0;
+    }
+
+    .crm-metric-index {
+        @apply block text-[9px] font-semibold tracking-[0.16em];
+        color: var(--text-h);
+    }
+
+    .crm-metric-value {
+        @apply mt-3 truncate text-[1.9rem] leading-none tracking-[-0.025em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .crm-metric-label {
+        @apply mt-2 text-[10px] font-semibold uppercase tracking-[0.1em];
+        color: var(--text-soft);
+    }
+
+    .crm-metric-detail {
+        @apply mt-1 text-[10px] leading-4;
+        color: var(--text-h);
+    }
+
+    .crm-figure {
+        @apply border p-4;
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .crm-figure-label {
+        @apply text-[10px] font-semibold uppercase tracking-[0.1em];
+        color: var(--text-soft);
+    }
+
+    .crm-figure-value {
+        @apply mt-2 text-[1.65rem] leading-none tracking-[-0.02em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+    }
+
+    /* ---- buttons ----------------------------------------------------- */
+
+    .crm-btn {
+        @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-[2px] px-4 py-2.5 text-[12px] font-semibold tracking-[0.02em] transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-45;
+    }
+
+    .crm-btn-primary {
+        background: var(--accent);
+        color: #fffaf2;
+    }
+
+    .crm-btn-primary:hover {
+        background: var(--accent-strong);
+    }
+
+    .crm-btn-dark {
+        background: var(--ink);
+        color: var(--ink-contrast);
+    }
+
+    .crm-btn-dark:hover {
+        background: #38352f;
+    }
+
+    .crm-btn-secondary {
+        @apply border;
+        background: transparent;
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .crm-btn-secondary:hover {
+        background: var(--surface);
+        border-color: var(--text-soft);
+    }
+
+    .crm-btn-success {
+        background: var(--moss);
+        color: #f7fbf6;
+    }
+
+    .crm-btn-success:hover {
+        background: #304a38;
+    }
+
+    .crm-btn-danger {
+        @apply border;
+        background: transparent;
+        border-color: #d3a9a4;
+        color: var(--danger);
+    }
+
+    .crm-btn-danger:hover {
+        background: var(--danger-soft);
+        border-color: var(--danger);
+    }
+
+    .crm-btn-ghost {
+        @apply bg-transparent;
+        color: var(--text-soft);
+    }
+
+    .crm-btn-ghost:hover {
+        background: var(--surface-2);
+        color: var(--text);
+    }
+
+    .crm-btn-sm {
+        @apply gap-1.5 rounded-[2px] px-3 py-1.5 text-[11px];
+    }
+
+    .crm-btn-icon {
+        @apply inline-flex cursor-pointer items-center justify-center rounded-[2px] p-2 transition-colors;
+    }
+
+    /* ---- forms ------------------------------------------------------- */
+
+    .crm-input,
+    .crm-select,
+    .crm-input-sm,
+    .crm-select-sm {
+        @apply w-full rounded-[2px] border px-3.5 py-2.5 text-[13px] outline-none transition-colors duration-150;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        color: var(--text);
+    }
+
+    .crm-input::placeholder,
+    .crm-input-sm::placeholder {
+        color: var(--text-h);
+    }
+
+    .crm-input:focus,
+    .crm-select:focus,
+    .crm-input-sm:focus,
+    .crm-select-sm:focus {
+        border-color: var(--accent);
+        box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .crm-select,
+    .crm-select-sm {
+        @apply cursor-pointer;
+    }
+
+    .crm-input-sm,
+    .crm-select-sm {
+        @apply py-2 text-[12px];
+    }
+
+    /* ---- table ------------------------------------------------------- */
+
+    .crm-table-wrap {
+        @apply w-full overflow-x-auto;
+    }
+
+    .crm-table {
+        @apply w-full border-collapse text-left;
+    }
+
+    .crm-table thead {
+        background: var(--surface-2);
+        border-bottom: 1px solid var(--border-strong);
+    }
+
+    .crm-th {
+        @apply whitespace-nowrap px-4 py-3.5 text-left text-[9px] font-semibold uppercase tracking-[0.14em];
+        color: var(--text-soft);
+    }
+
+    .crm-td {
+        @apply whitespace-nowrap px-4 py-3.5 text-[12px];
+        color: var(--text-soft);
+    }
+
+    .crm-row {
+        @apply transition-colors duration-150;
+    }
+
+    .crm-row:hover {
+        background: var(--accent-soft);
+    }
+
+    /* ---- badges and alerts ------------------------------------------- */
+
+    .crm-badge {
+        @apply inline-flex items-center rounded-[2px] border px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.09em];
+    }
+
+    .crm-badge-success {
+        background: var(--success-soft);
+        border-color: #b8c9b9;
+        color: var(--success);
+    }
+
+    .crm-badge-danger {
+        background: var(--danger-soft);
+        border-color: #ddb8b3;
+        color: var(--danger);
+    }
+
+    .crm-badge-info {
+        background: var(--surface-2);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .crm-badge-warn {
+        background: var(--warm-soft);
+        border-color: #d8c29e;
+        color: #6f4a1e;
+    }
+
+    .crm-alert {
+        @apply rounded-[2px] border px-4 py-3 text-left text-[12px] leading-5;
+    }
+
+    .crm-alert-error {
+        background: var(--danger-soft);
+        border-color: #ddb8b3;
+        color: var(--danger);
+    }
+
+    .crm-alert-success {
+        background: var(--success-soft);
+        border-color: #b8c9b9;
+        color: var(--success);
+    }
+
+    /* ---- empty states ------------------------------------------------ */
+
+    .crm-empty {
+        @apply px-6 py-16 text-center;
+    }
+
+    .crm-empty-icon {
+        @apply mx-auto mb-4;
+        color: var(--text-h);
+    }
+
+    /* ---- progress bars ----------------------------------------------- */
+
+    .crm-bar-track {
+        @apply h-[3px] overflow-hidden;
+        background: var(--surface-2);
+    }
+
+    .crm-bar-fill {
+        @apply h-full;
+    }
+
+    .crm-bar-ink {
+        background: var(--text);
+    }
+
+    .crm-bar-accent {
+        background: var(--accent);
+    }
+
+    .crm-bar-ochre {
+        background: var(--warm);
+    }
+
+    /* ---- modal ------------------------------------------------------- */
+
+    .crm-overlay {
+        @apply fixed inset-0 z-50 flex items-center justify-center p-4;
+        background: rgba(30, 28, 24, 0.62);
+        animation: crm-fade-in 160ms ease-out both;
+    }
+
+    .crm-modal {
+        @apply max-h-[90vh] w-full overflow-y-auto rounded-[3px] border;
+        background: var(--surface);
+        border-color: var(--border-strong);
+        box-shadow: 0 24px 70px -20px rgba(20, 18, 15, 0.55);
+        animation: crm-modal-in 220ms ease-out both;
+    }
+
+    .crm-modal-wide {
+        @apply flex flex-col overflow-hidden;
+        width: min(1180px, 96vw);
+        height: min(92vh, 900px);
+        height: min(92dvh, 900px);
+        max-height: 92vh;
+        max-height: 92dvh;
+    }
+
+    .crm-modal-wide-head {
+        @apply shrink-0;
+    }
+
+    .crm-modal-body {
+        @apply min-h-0 flex-1 overflow-y-auto p-6;
+    }
+
+    .crm-modal-head {
+        @apply flex items-start justify-between gap-4 border-b p-6;
+        background: var(--surface-2);
+        border-color: var(--border);
+    }
+
+    .crm-modal-title {
+        @apply text-[21px] leading-tight tracking-[-0.015em];
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .crm-modal-close {
+        @apply cursor-pointer rounded-[2px] p-1.5 transition-colors duration-150;
+        color: var(--text-h);
+    }
+
+    .crm-modal-close:hover {
+        background: var(--danger-soft);
+        color: var(--danger);
+    }
+
+    /* ---- teacher grading --------------------------------------------- */
+
+    /* the grading window: most of the viewport on a desktop, the whole
+       screen on a phone, with the steps scrolling under a fixed head and
+       the save row pinned below */
+    .grading-modal {
+        @apply flex flex-col overflow-hidden;
+        width: min(1080px, 96vw);
+        height: min(92vh, 920px);
+        height: min(92dvh, 920px);
+        max-height: min(92vh, 920px);
+        max-height: min(92dvh, 920px);
+    }
+
+    .grading-modal-form {
+        @apply flex min-h-0 flex-1 flex-col;
+    }
+
+    .grading-modal-body {
+        @apply min-h-0 flex-1 overflow-y-auto p-5 sm:p-6;
+    }
+
+    .grading-modal-foot {
+        @apply shrink-0 border-t border-[var(--border)] bg-[var(--surface-2)] p-5 sm:px-6;
+    }
+
+    .grading-block {
+        @apply border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5;
+    }
+
+    .grading-block-head {
+        @apply mb-3 flex items-start gap-3;
+    }
+
+    .grading-step {
+        @apply flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-strong)] text-[11px] font-semibold text-[var(--text-soft)];
+    }
+
+    .grading-hint {
+        @apply text-[11px] leading-4 text-[var(--text-h)];
+    }
+
+    .grading-terms {
+        @apply grid grid-cols-1 gap-3 sm:grid-cols-2;
+    }
+
+    .grading-term {
+        @apply cursor-pointer border border-[var(--border)] bg-[var(--surface-2)] p-3 text-left transition-colors hover:border-[var(--border-strong)];
+    }
+
+    .grading-term-active {
+        @apply border-[var(--accent)] bg-[var(--accent-soft)];
+    }
+
+    .grading-term-name {
+        @apply block text-sm font-semibold text-[var(--text)];
+    }
+
+    .grading-term-desc {
+        @apply mt-1 block text-[11px] leading-4 text-[var(--text-h)];
+    }
+
+    .paper-empty {
+        @apply border border-dashed border-[var(--border)] px-4 py-8 text-center text-xs text-[var(--text-h)];
+    }
+
+    .paper-stage {
+        @apply mt-3 flex items-center justify-center gap-2 sm:gap-4;
+    }
+
+    .paper-frame {
+        @apply relative flex min-w-0 flex-1 items-center justify-center overflow-hidden border border-[var(--border-strong)] bg-[var(--surface-2)] p-2;
+        height: min(46vh, 420px);
+    }
+
+    .paper-img {
+        @apply h-full w-full object-contain;
+    }
+
+    .paper-badge {
+        @apply absolute left-3 top-3 rounded-[2px] bg-[var(--accent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-white;
+    }
+
+    .paper-badge-saved {
+        background: var(--ink);
+    }
+
+    .paper-remove {
+        @apply absolute right-3 top-3 flex h-7 w-7 cursor-pointer items-center justify-center rounded-full text-white transition-colors;
+        background: var(--ink);
+    }
+
+    .paper-remove:hover {
+        background: var(--danger);
+    }
+
+    .paper-nav {
+        @apply flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center border border-[var(--border)] bg-[var(--surface)] text-[var(--text-soft)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-40;
+    }
+
+    .paper-dots {
+        @apply mt-3 flex items-center justify-center gap-1.5;
+    }
+
+    .paper-dot {
+        @apply h-2 w-2 cursor-pointer rounded-full;
+        background: var(--border-strong);
+    }
+
+    .paper-dot-active {
+        background: var(--ink);
+    }
+
+    .paper-foot {
+        @apply mt-3 flex flex-wrap items-center justify-between gap-2;
+    }
+
+    .grading-row {
+        @apply flex flex-col gap-4 border-b px-5 py-4 sm:flex-row sm:items-center;
+        border-color: var(--border);
+    }
+
+    .grading-row:last-child {
+        border-bottom: 0;
+    }
+
+    .grading-avatar {
+        @apply flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border text-sm font-semibold;
+        background: var(--surface-2);
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grading-avatar img {
+        @apply h-full w-full object-cover;
+    }
+
+    .grading-chip {
+        @apply inline-flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[11px];
+        border-color: var(--border);
+        background: var(--surface-2);
+        color: var(--text-soft);
+    }
+
+    .grading-score {
+        @apply text-[22px] leading-none;
+        color: var(--text);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .grading-ai {
+        @apply border p-4;
+        border-color: var(--border);
+        background: var(--surface-2);
+    }
+
+    .grading-ai-score {
+        @apply text-[34px] leading-none tracking-[-0.02em];
+        color: var(--accent);
+        font-family: var(--heading);
+        font-weight: 600;
+    }
+
+    .grading-question {
+        @apply grid gap-2 border-b py-3 text-xs sm:grid-cols-[2.5rem_1fr_4.5rem];
+        border-color: var(--border);
+        color: var(--text-soft);
+    }
+
+    .grading-question:last-child {
+        border-bottom: 0;
+    }
+
+    /* ---- first-load screen ------------------------------------------- */
+
+    .crm-loading-screen {
+        @apply flex min-h-screen flex-col items-center justify-center gap-5;
+        background: var(--bg);
+        color: var(--text-soft);
+    }
+
+    .crm-loading-screen .crm-brand-mark {
+        @apply h-12 w-12 text-base;
+    }
+
+    .crm-loading-text {
+        @apply text-[10px] font-semibold uppercase tracking-[0.22em];
+        color: var(--text-h);
+    }
+
+    @media (min-width: 1024px) {
+        .crm-metric:nth-child(2n) {
+            border-right-width: 1px;
+        }
+
+        .crm-metric:nth-child(3n) {
+            border-right-width: 0;
+        }
+    }
+
+    @media (min-width: 1280px) {
+        .crm-metric:nth-child(3n) {
+            border-right-width: 1px;
+        }
+
+        .crm-metric:nth-child(6n) {
+            border-right-width: 0;
+        }
+    }
+
+    @media (max-width: 639px) {
+        .crm-overlay-wide {
+            padding: 0;
+        }
+
+        .grading-modal {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border: 0;
+            border-radius: 0;
+        }
+
+        .paper-frame {
+            height: min(38vh, 300px);
+        }
+
+        .crm-modal-wide {
+            width: 100%;
+            height: 100vh;
+            height: 100dvh;
+            max-height: 100vh;
+            max-height: 100dvh;
+            border: 0;
+            border-radius: 0;
+        }
+
+        .crm-modal-wide-head {
+            padding: 1.25rem;
+        }
+
+        .crm-modal-body {
+            padding: 1rem;
+        }
+
+        .crm-metric {
+            border-right-width: 0;
+        }
+
+        .crm-metric:nth-child(odd) {
+            border-right-width: 1px;
+        }
+    }
+}
+
+/* ---- staff shell motion ------------------------------------------------ */
+
+@keyframes crm-fade-in {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes crm-modal-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}

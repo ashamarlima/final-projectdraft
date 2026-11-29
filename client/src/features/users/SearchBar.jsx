@@ -1,5 +1,10 @@
 import { Search, X } from "lucide-react";
 
+//The Users page toolbar: one search field and the pagination controls.
+//The classroom and role dropdowns used to live here; the role filter is
+//the stat cards above the table now, so the toolbar keeps the search.
+//Every control is a `.crm-*` class so the whole shell shares one input
+//style.
 function SearchBar({
   value,
   onChange,
@@ -7,13 +12,7 @@ function SearchBar({
   itemperpage,
   onItemPerPageChange,
   totalUsers,
-  currentPage,
-  classrooms = [],
-  roles = [],
-  selectedClassroom,
-  selectedRole,
-  onClassroomChange,
-  onRoleChange
+  currentPage
 }) {
   const startUser =
     totalUsers === 0
@@ -26,94 +25,54 @@ function SearchBar({
   );
 
   return (
-    <div className="bg-gray-900 rounded-lg shadow-lg p-4 border border-gray-800 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+    <div className="crm-card mb-6 flex flex-col gap-4 p-4 md:flex-row md:items-center md:justify-between">
 
       {/* Search Input Area */}
       <div className="relative flex-1">
+
         <Search
           size={18}
-          className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 pointer-events-none"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
         />
 
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Search by name, email, phone or status...."
-          className="w-full pl-10 pr-10 py-2.5 bg-gray-800 border border-gray-700 text-white placeholder-gray-500 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none"
+          placeholder="Search by name, email, phone or status..."
+          className="crm-input-sm w-full pl-10 pr-10"
         />
 
         {/* Conditional Rendering - Clear Button */}
         {value && (
           <button
             onClick={onClear}
-            className="absolute right-2 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white hover:bg-gray-700 p-1 rounded-full transition-all cursor-pointer"
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
           >
             <X size={16} />
           </button>
         )}
-      </div>
-
-      {/* Classroom and role filters */}
-      <div className="flex items-center gap-4">
-
-        {/* Classroom filter */}
-        <select
-          value={selectedClassroom}
-          onChange={(e) =>
-            onClassroomChange(e.target.value)
-          }
-          className="px-3 py-1.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none cursor-pointer"
-        >
-          <option value="">All Classrooms</option>
-
-          {classrooms.map((classroom) => (
-            <option
-              key={classroom}
-              value={classroom}
-            >
-              Classroom {classroom}
-            </option>
-          ))}
-        </select>
-
-        {/* Role filter */}
-        <select
-          value={selectedRole}
-          onChange={(e) =>
-            onRoleChange(e.target.value)
-          }
-          className="px-3 py-1.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none cursor-pointer"
-        >
-          <option value="">All Roles</option>
-
-          {roles.map((role) => (
-            <option
-              key={role}
-              value={role}
-            >
-              {role.charAt(0).toUpperCase() +
-                role.slice(1)}
-            </option>
-          ))}
-        </select>
 
       </div>
 
-      {/* Rows per page & info control panel */}
-      <div className="flex items-center gap-4 justify-between md:justify-end">
-        <span className="text-sm text-gray-400">
-          Showing {startUser} to {endUser} of{" "}
-          {totalUsers} Users
+      {/* Rows per page and info control panel */}
+      <div className="flex items-center justify-between gap-4 md:justify-end">
+
+        <span className="text-sm text-slate-500">
+          Showing {startUser} to {endUser} of {totalUsers}{" "}
+          users
         </span>
 
         <div className="flex items-center gap-2">
-          <label className="text-sm text-gray-400">
+
+          <label className="text-sm text-slate-500">
             Rows
           </label>
 
           <select
-            className="px-3 py-1.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none cursor-pointer"
+            aria-label="Rows per page"
+            className="crm-select-sm"
             value={itemperpage}
             onChange={(e) =>
               onItemPerPageChange(
@@ -126,7 +85,9 @@ function SearchBar({
             <option value={25}>25</option>
             <option value={50}>50</option>
           </select>
+
         </div>
+
       </div>
 
     </div>

@@ -41,18 +41,18 @@ function EditMaterialModal({
     };
 
     return (
-        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
+        <div className="crm-overlay">
 
             <div
                 role="dialog"
                 aria-modal="true"
                 aria-label="Edit PDF"
-                className="bg-gray-900 rounded-lg shadow-2xl max-w-lg w-full border border-gray-800"
+                className="crm-modal max-w-lg"
             >
 
-                <div className="flex justify-between items-center p-6 border-b border-gray-800">
+                <div className="crm-modal-head">
 
-                    <h2 className="text-xl font-bold text-white">
+                    <h2 className="crm-modal-title">
                         Edit PDF
                     </h2>
 
@@ -60,7 +60,7 @@ function EditMaterialModal({
                         type="button"
                         onClick={onClose}
                         aria-label="Close"
-                        className="text-gray-400 hover:text-white hover:bg-gray-800 p-1 rounded-full transition-colors cursor-pointer"
+                        className="crm-modal-close"
                     >
                         <X size={22} />
                     </button>
@@ -71,13 +71,13 @@ function EditMaterialModal({
                 <form
                     ref={formRef}
                     onSubmit={handleSubmit}
-                    className="p-6 space-y-5 text-left"
+                    className="space-y-5 p-6 text-left"
                 >
 
                     {error && (
                         <p
                             role="alert"
-                            className="text-sm text-red-400"
+                            className="crm-alert crm-alert-error"
                         >
                             {error}
                         </p>
@@ -85,7 +85,7 @@ function EditMaterialModal({
 
 
                     <div>
-                        <label className="block text-gray-300 font-medium mb-2">
+                        <label className="crm-label">
                             Title
                         </label>
 
@@ -93,7 +93,7 @@ function EditMaterialModal({
                             name="title"
                             type="text"
                             defaultValue={material.title}
-                            className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                            className="crm-input"
                         />
                     </div>
 
@@ -101,14 +101,14 @@ function EditMaterialModal({
                     <div className="grid grid-cols-3 gap-5">
 
                         <div>
-                            <label className="block text-gray-300 font-medium mb-2">
+                            <label className="crm-label">
                                 Grade
                             </label>
 
                             <select
                                 name="grade"
                                 defaultValue={material.grade}
-                                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none cursor-pointer"
+                                className="crm-select"
                             >
                                 {grades.map((grade) => (
                                     <option
@@ -123,7 +123,7 @@ function EditMaterialModal({
 
 
                         <div>
-                            <label className="block text-gray-300 font-medium mb-2">
+                            <label className="crm-label">
                                 Unit
                             </label>
 
@@ -133,13 +133,13 @@ function EditMaterialModal({
                                 min="1"
                                 max={MAX_UNIT}
                                 defaultValue={material.unit ?? 1}
-                                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                                className="crm-input"
                             />
                         </div>
 
 
                         <div>
-                            <label className="block text-gray-300 font-medium mb-2">
+                            <label className="crm-label">
                                 Lesson
                             </label>
 
@@ -149,7 +149,7 @@ function EditMaterialModal({
                                 min="1"
                                 max={MAX_LESSON}
                                 defaultValue={material.lesson}
-                                className="w-full px-4 py-2.5 bg-gray-800 border border-gray-700 text-white rounded-lg focus:ring-2 focus:ring-green-500 outline-none"
+                                className="crm-input"
                             />
                         </div>
 
@@ -161,7 +161,7 @@ function EditMaterialModal({
                         <button
                             type="button"
                             onClick={onClose}
-                            className="flex-1 px-4 py-2.5 bg-gray-800 border border-gray-700 text-gray-300 rounded-lg hover:bg-gray-700 font-medium cursor-pointer transition-colors"
+                            className="crm-btn crm-btn-secondary flex-1"
                         >
                             Cancel
                         </button>
@@ -169,7 +169,7 @@ function EditMaterialModal({
                         <button
                             type="submit"
                             disabled={saving}
-                            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-green-500 hover:bg-green-400 disabled:opacity-50 text-gray-950 font-semibold rounded-lg cursor-pointer transition-colors"
+                            className="crm-btn crm-btn-primary flex-1"
                         >
                             {saving ? (
                                 <Loader2

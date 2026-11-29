@@ -6,14 +6,20 @@ import apiClient from "../../shared/api/apiClient";
 
 //list materials. A student is scoped to their own grade by the server, so
 //only a subject (and optionally a grade/unit/lesson) needs to be sent.
+//
+//`course` names one teacher course instead of a subject: the server then
+//answers with that course's uploads only, so a school library PDF for a
+//subject with the same name never joins the list.
 export const getMaterials = async ({
   subject,
+  course,
   grade,
   unit,
   lesson
 } = {}) => {
   const params = {
     ...(subject ? { subject } : {}),
+    ...(course ? { course } : {}),
     ...(grade ? { grade } : {}),
     ...(unit ? { unit } : {}),
     ...(lesson ? { lesson } : {})
@@ -124,6 +130,76 @@ export const rereadMaterialText = async (id) => {
   return data.material;
 };
 
+//The AI-recognised parts of a lesson: its teaching sections and the
+//questions printed in it. Fetching this is also what starts a scan for a
+//PDF uploaded before the feature existed.
+export const getMaterialSections = async (id) => {
+  const { data } = await apiClient.get(
+    `/materials/${id}/sections`
+  );
+
+  return {
+    sections: data.sections || [],
+    status: data.status || "none",
+    sectionsExtractedAt:
+      data.sectionsExtractedAt || null
+  };
+};
+
+//ask about one clicked question/section. The conversation lives in the
+//student's sessionStorage, so only the question travels here.
+export const askSectionQuestion = async (
+  id,
+  sectionId,
+  question
+) => {
+  const { data } = await apiClient.post(
+    `/materials/${id}/sections/${sectionId}/ask`,
+    { question }
+  );
+
+  return data.answer;
+};
+
+//admin: rename one recognised section or question
+export const renameMaterialSection = async (
+  id,
+  sectionId,
+  title
+) => {
+  const { data } = await apiClient.put(
+    `/materials/${id}/sections/${sectionId}`,
+    { title }
+  );
+
+  return data.section;
+};
+
+//admin: fold the source section into the target; the returned list is the
+//new full set
+export const mergeMaterialSections = async (
+  id,
+  sectionId,
+  into
+) => {
+  const { data } = await apiClient.post(
+    `/materials/${id}/sections/${sectionId}/merge`,
+    { into }
+  );
+
+  return data.sections || [];
+};
+
+//admin: scan the lesson again, replacing its sections when the scan
+//succeeds
+export const rescanMaterialSections = async (id) => {
+  const { data } = await apiClient.post(
+    `/materials/${id}/sections/rescan`
+  );
+
+  return data;
+};
+
 //The lesson AI assistant. Every call is scoped on the server to a lesson
 //the student is allowed to see, and answers from that lesson's text, which
 //stays on the server.
@@ -147,10 +223,25 @@ export const askMaterialQuestion = async (
   return data.answer;
 };
 
-export const getMaterialFlashcards = async (id) => {
+//flashcards from one slice of a lesson, with the slice the server used
+//and the source's slice count, so the panel can cache and advance
+export const getMaterialFlashcards = async (
+  id,
+  { sliceIndex = 0, askedQuestions = [] } = {}
+) => {
   const { data } = await apiClient.post(
-    `/materials/${id}/flashcards`
+    `/materials/${id}/flashcards`,
+    {
+      sliceIndex,
+      ...(askedQuestions.length
+        ? { askedQuestions }
+        : {})
+    }
   );
 
-  return data.flashcards || [];
+  return {
+    flashcards: data.flashcards || [],
+    sliceIndex: data.sliceIndex ?? 0,
+    totalSlices: data.totalSlices ?? 1
+  };
 };

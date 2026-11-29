@@ -2,6 +2,7 @@ import {
     ChevronDown,
     ChevronUp,
     FileText,
+    List,
     Pencil,
     RefreshCw,
     Trash2
@@ -36,7 +37,8 @@ function LessonSection({
     onPreview,
     onEdit,
     onDelete,
-    onReread
+    onReread,
+    onSections
 }) {
     const move = (index, direction) => {
         const target = index + direction;
@@ -49,26 +51,26 @@ function LessonSection({
     };
 
     return (
-        <div className="border border-gray-800 rounded-lg overflow-hidden">
+        <div className="mat-lesson-group">
 
             {/* Which grade and lesson these PDFs belong to */}
-            <div className="bg-gray-800/60 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="mat-lesson-group-head">
 
                 <div className="flex items-center gap-3">
 
-                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-400 flex items-center justify-center">
+                    <div className="mat-lesson-group-icon">
                         <FileText size={16} />
                     </div>
 
 
                     <div>
 
-                        <h3 className="text-sm font-bold text-white">
+                        <h3 className="mat-lesson-group-title">
                             Grade {grade} · Unit {unit} ·
                             Lesson {lesson}
                         </h3>
 
-                        <p className="text-xs text-gray-400">
+                        <p className="mat-lesson-group-meta">
                             {materials.length}{" "}
                             {materials.length === 1
                                 ? "PDF"
@@ -81,7 +83,7 @@ function LessonSection({
 
 
                 {canManage && materials.length > 1 && (
-                    <p className="text-xs text-gray-500">
+                    <p className="text-xs text-[var(--text-h)]">
                         The arrows set the order
                         students see
                     </p>
@@ -92,29 +94,17 @@ function LessonSection({
 
             <div className="overflow-x-auto">
 
-                <table className="w-full min-w-[720px] text-left">
+                <table className="mat-lesson-table">
 
-                    <thead className="bg-gray-900 border-b border-gray-800">
+                    <thead className="border-b border-[var(--border)] bg-[var(--surface)]">
 
                         <tr>
 
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                Order
-                            </th>
-
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                Title
-                            </th>
-
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                Size
-                            </th>
-
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                Added
-                            </th>
-
-                            <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-gray-400 text-right">
+                            <th className="crm-th">Order</th>
+                            <th className="crm-th">Title</th>
+                            <th className="crm-th">Size</th>
+                            <th className="crm-th">Added</th>
+                            <th className="crm-th text-right">
                                 Actions
                             </th>
 
@@ -123,15 +113,15 @@ function LessonSection({
                     </thead>
 
 
-                    <tbody className="divide-y divide-gray-800">
+                    <tbody className="divide-y divide-[var(--border)]">
 
                         {materials.map((material, index) => (
                             <tr
                                 key={material._id}
-                                className="hover:bg-gray-800/50 transition-colors"
+                                className="crm-row mat-lesson-row"
                             >
 
-                                <td className="px-4 py-4">
+                                <td className="crm-td">
 
                                     <div className="flex items-center gap-1">
 
@@ -150,7 +140,7 @@ function LessonSection({
                                                 }
                                                 title="Move earlier in this lesson"
                                                 aria-label="Move earlier in this lesson"
-                                                className="p-1 rounded-md text-gray-300 hover:bg-gray-700 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                                className="cursor-pointer rounded-[2px] p-1 text-[var(--text-h)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-30"
                                             >
                                                 <ChevronUp
                                                     size={16}
@@ -159,7 +149,7 @@ function LessonSection({
                                         )}
 
 
-                                        <span className="w-5 text-center text-sm text-white">
+                                        <span className="w-5 text-center text-sm font-medium text-[var(--text)]">
                                             {index + 1}
                                         </span>
 
@@ -181,7 +171,7 @@ function LessonSection({
                                                 }
                                                 title="Move later in this lesson"
                                                 aria-label="Move later in this lesson"
-                                                className="p-1 rounded-md text-gray-300 hover:bg-gray-700 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors"
+                                                className="cursor-pointer rounded-[2px] p-1 text-[var(--text-h)] transition-colors hover:bg-[var(--surface-2)] hover:text-[var(--text)] disabled:cursor-not-allowed disabled:opacity-30"
                                             >
                                                 <ChevronDown
                                                     size={16}
@@ -194,7 +184,7 @@ function LessonSection({
                                 </td>
 
 
-                                <td className="px-4 py-4 text-sm text-white font-medium">
+                                <td className="crm-td mat-lesson-title">
                                     {material.title}
 
 
@@ -208,27 +198,27 @@ function LessonSection({
                                     {material.hasText === false && (
                                         <span
                                             title="No readable text, so the AI assistant, flashcards and quiz are unavailable for this PDF. Use Read with AI to try the stored page again."
-                                            className="ml-2 align-middle text-[10px] font-semibold text-amber-400"
+                                            className="ml-2 align-middle text-[10px] font-semibold text-[var(--warm)]"
                                         >
                                             no AI text
                                         </span>
                                     )}
                                 </td>
 
-                                <td className="px-4 py-4 text-sm text-gray-400 whitespace-nowrap">
+                                <td className="crm-td text-[var(--text-soft)]">
                                     {formatSize(
                                         material.sizeBytes
                                     )}
                                 </td>
 
-                                <td className="px-4 py-4 text-sm text-gray-400 whitespace-nowrap">
+                                <td className="crm-td text-[var(--text-soft)]">
                                     {new Date(
                                         material.createdAt
                                     ).toLocaleDateString()}
                                 </td>
 
 
-                                <td className="px-4 py-4">
+                                <td className="crm-td">
 
                                     <div className="flex items-center justify-end gap-2">
 
@@ -239,10 +229,33 @@ function LessonSection({
                                                     material
                                                 )
                                             }
-                                            className="px-3 py-1.5 text-sm bg-blue-500 text-white rounded-lg hover:bg-blue-600 font-semibold cursor-pointer transition-colors"
+                                            className="crm-btn crm-btn-sm crm-btn-secondary"
                                         >
                                             Preview
                                         </button>
+
+
+                                        {/* The AI-detected sections and
+                                            questions, where an admin can
+                                            rename or merge what the model
+                                            got wrong. */}
+                                        {canManage &&
+                                            material.hasText !== false && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                        onSections(
+                                                            material
+                                                        )
+                                                    }
+                                                    className="crm-btn crm-btn-sm crm-btn-secondary"
+                                                >
+                                                    <List
+                                                        size={14}
+                                                    />
+                                                    Sections
+                                                </button>
+                                            )}
 
 
                                         {/* A page the AI walked away from at
@@ -262,7 +275,7 @@ function LessonSection({
                                                             material
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-amber-500 text-gray-900 rounded-lg hover:bg-amber-400 font-semibold cursor-pointer transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                                                    className="crm-btn crm-btn-sm bg-amber-500 text-white hover:bg-amber-600"
                                                 >
                                                     <RefreshCw
                                                         size={14}
@@ -290,7 +303,7 @@ function LessonSection({
                                                             material
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-green-500 text-gray-900 rounded-lg hover:bg-green-400 font-semibold cursor-pointer transition-colors"
+                                                    className="crm-btn crm-btn-sm crm-btn-primary"
                                                 >
                                                     <Pencil
                                                         size={14}
@@ -306,7 +319,7 @@ function LessonSection({
                                                             material
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-1 px-3 py-1.5 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 font-semibold cursor-pointer transition-colors"
+                                                    className="crm-btn crm-btn-sm crm-btn-danger"
                                                 >
                                                     <Trash2
                                                         size={14}

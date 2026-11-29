@@ -31,7 +31,15 @@ apiClient.interceptors.response.use(
       error.message ||
       "Something went wrong";
 
-    return Promise.reject(new Error(message));
+    const failure = new Error(message);
+
+    //The status is kept so a caller can act on a specific refusal (the
+    //409 when a study slice has no unasked questions left) instead of
+    //matching on the message text.
+    failure.status = error.response?.status;
+    failure.data = data;
+
+    return Promise.reject(failure);
   }
 );
 
