@@ -31,7 +31,7 @@ function positiveFromEnv(name, fallback) {
 
 //a password guess every 90 seconds is not a useful attack; a staff member
 //mistyping a few times is not affected
-const LOGIN_LIMIT = positiveFromEnv('LOGIN_RATE_LIMIT', 10);
+const LOGIN_LIMIT = positiveFromEnv('LOGIN_RATE_LIMIT', 99);
 
 //a student reading through a lesson asks a handful of questions, so this
 //is far above normal use and only catches a loop

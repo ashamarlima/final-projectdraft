@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Environment variables (keep .env.example templates only)
+.env
+.env.*
+!.env.example
+
+# Generated bundles, archives, and exports
+project-code.zip
+repomix-output.xml
+dist/
+
+# Test & Playwright outputs
+playwright-report/
+test-results/
+.e2e/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/

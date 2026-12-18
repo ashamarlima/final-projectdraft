@@ -1,8 +1,9 @@
-node_modules
+node_modules/
 
 # real environment values (see .env.example for the template)
 .env
-.env.local
+.env.*
+!.env.example
 
 # lesson PDFs written by the local storage driver
 #
@@ -16,3 +17,5 @@ node_modules
 # (server/.e2e). The login files there hold real session tokens for the
 # admin and student accounts, so this directory must never be committed.
 .e2e/
+
+*.log

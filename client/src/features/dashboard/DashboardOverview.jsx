@@ -49,14 +49,13 @@ function eventStart(event) {
 }
 
 //An event is a window, not a point: it is on the board from the moment it
-//is posted until its end time passes. Finished events are dropped server
-//side too; this keeps a just-created post honest until the next read.
+ 
 function isOnBoard(event) {
   return eventPhase(event) !== "ended";
 }
 
 //The event that starts soonest leads. A running event sorts by the time
-//it began, so the shelf does not reshuffle while it is live.
+ 
 function sortBySoonest(events) {
   return [...events].sort((first, second) => {
     const firstDate = eventStart(first);
@@ -69,8 +68,8 @@ function sortBySoonest(events) {
   });
 }
 
-//A teacher's own course arrives without its owner populated, so the
-//signed-in teacher stands in for the poster.
+//A teacher's own course arrives without its owner populated 
+ 
 function coursePoster(course, user) {
   const teacher =
     course.teacher && typeof course.teacher === "object"
@@ -81,7 +80,7 @@ function coursePoster(course, user) {
 }
 
 //An event shows how it is attended; a course shows the grade it is being
-//read in, which for a student is their own year.
+ 
 function courseLabel(course, user) {
   if (user?.role === "student") {
     return user?.grade ? `Grade ${user.grade}` : "All grades";
@@ -117,8 +116,7 @@ function PersonAvatar({ person, className }) {
 }
 
 //The featured card: one upcoming event at a time, with the poster's
-//picture filling the angled panel. Hovering the picture fades and lifts
-//the teacher strip out of the bottom edge.
+ 
 function SpotlightEvent({
   event,
   position,
